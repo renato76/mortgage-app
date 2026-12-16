@@ -93,11 +93,14 @@ const Chatbot = ({ setChatbotResults, setComparison, initialInputs }: ChatbotPro
     scenarioInputs: MortgageInputs
   } | null>(null)
 
-  const welcomeMessage = `Welcome to your Mortgage Assistant.
+  const welcomeMessage = `Welcome to your Mortgage Assistant!
 
-I can help you explore mortgage repayments and compare different scenarios.
+I can help you with:
+• Calculate mortgage repayments
+• Check if you can afford a property
+• Answer mortgage questions
 
-Let's start with the property price. How much are you looking to spend?`
+What would you like to do?`
 
 useEffect(() => {
   if (messages.length === 0) {
@@ -107,7 +110,28 @@ useEffect(() => {
         content: welcomeMessage,
       },
     ])
-    setInputStage('price')
+    // Set initial CTA prompt with the three main options
+    setCtaPrompt({
+      question: 'What would you like to do?',
+      type: 'initial_intent_selection',
+      options: [
+        { 
+          label: 'Calculate mortgage repayments', 
+          value: 'mortgage_calc',
+          description: 'Calculate your monthly payments and total cost'
+        },
+        { 
+          label: 'Check if I can afford a property', 
+          value: 'affordability_check',
+          description: 'Assess affordability based on your income'
+        },
+        { 
+          label: 'Answer mortgage questions', 
+          value: 'general_question',
+          description: 'Learn about mortgages and terminology'
+        },
+      ],
+    })
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [])
@@ -570,6 +594,89 @@ useEffect(() => {
 
   const handleCtaSelection = (value: string) => {
     if (!value || !ctaPrompt) return
+    
+    // Handle initial intent selection (the three main options on welcome)
+    if (ctaPrompt.type === 'initial_intent_selection') {
+      setCtaPrompt(null)
+      
+      if (value === 'mortgage_calc') {
+        setInputStage('price')
+        setMessages(prev => [...prev, 
+          { role: 'user', content: 'I want to calculate mortgage repayments' },
+          { role: 'assistant', content: 'Great! I\'ll help you calculate your mortgage. Let\'s start with the property price. How much are you looking to spend?' }
+        ])
+        return
+      }
+      
+      if (value === 'affordability_check') {
+        setMessages(prev => [...prev, 
+          { role: 'user', content: 'I want to check if I can afford a property' }
+        ])
+        setCtaPrompt({
+          question: 'I\'ll help you assess what you can afford based on your income and expenses. This will take you to our Mortgage Affordability calculator where you can:',
+          type: 'affordability_launch',
+          options: [
+            { 
+              label: 'Yes, check affordability', 
+              value: 'launch_affordability',
+              description: 'Calculate how much you can safely borrow'
+            },
+            { 
+              label: 'Go back', 
+              value: 'go_back',
+              description: 'Return to main menu'
+            }
+          ]
+        })
+        return
+      }
+      
+      if (value === 'general_question') {
+        setMessages(prev => [...prev, 
+          { role: 'user', content: 'I have a question about mortgages' },
+          { role: 'assistant', content: 'I\'d be happy to help! This feature is coming soon. For now, feel free to ask your question and I can help with calculation examples or you can visit our resources section.' }
+        ])
+        setCtaPrompt(null)
+        return
+      }
+    }
+    
+    // Handle affordability launch confirmation
+    if (ctaPrompt.type === 'affordability_launch') {
+      if (value === 'launch_affordability') {
+        router.push('/mortgage-affordability')
+        return
+      }
+      
+      if (value === 'go_back') {
+        setMessages(prev => [...prev, 
+          { role: 'user', content: 'Go back' },
+          { role: 'assistant', content: welcomeMessage }
+        ])
+        setCtaPrompt({
+          question: 'What would you like to do?',
+          type: 'initial_intent_selection',
+          options: [
+            { 
+              label: 'Calculate mortgage repayments', 
+              value: 'mortgage_calc',
+              description: 'Calculate your monthly payments and total cost'
+            },
+            { 
+              label: 'Check if I can afford a property', 
+              value: 'affordability_check',
+              description: 'Assess affordability based on your income'
+            },
+            { 
+              label: 'Answer mortgage questions', 
+              value: 'general_question',
+              description: 'Learn about mortgages and terminology'
+            },
+          ],
+        })
+        return
+      }
+    }
     
     // If they want to compare scenarios, show helpful suggestions
     if (ctaPrompt.type === 'scenario_comparison' && value === 'compare_scenarios') {

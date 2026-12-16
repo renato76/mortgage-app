@@ -10,7 +10,7 @@ A conversational UK mortgage assistant built with Next.js 15's Pages Router, Rea
 - **Scenario suggestions:** Bot suggests pre-filled scenarios (e.g., "What if I increase deposit by £10k?" or "5% interest rate and 25 year term")
 - **Mobile-first responsive design:** Fully responsive UI with stacked input/button layout across all screen sizes
 - **Modern chat interface:** Clean, minimalist chat bubbles inspired by contemporary messaging apps (no avatars)
-- **Affordability prompts:** After each comparison, users can explore affordability based on income and outgoings
+- **Affordability prompts:** Users can enter or edit mortgage details on the affordability page; comparison scenarios prefill those details
 - **Easy corrections:** "Go Back" button allows users to change any previously entered value without restarting
 
 ## Run locally
@@ -72,7 +72,7 @@ The repayment calculation assumes a fixed annual interest rate and regular month
 7. When the assistant uses a tool, the API performs the calculation server-side and returns results
 8. Results appear in the right panel; chat shows a dynamic benefit message explaining the comparison
 9. After comparison results, an affordability prompt offers "Explore affordability" or "Try another scenario"
-10. "Try another scenario" shows suggestion examples; "Explore affordability" is placeholder for future feature
+10. "Try another scenario" shows suggestion examples; "Explore affordability" lets users select a scenario to use on the affordability page
 
 ## Input validation
 
@@ -115,5 +115,5 @@ styles/
 
 - Results are held in client state and not persisted; refreshing the page clears chat history
 - Chatbot requires a valid `OPENAI_API_KEY` in `.env.local`; missing or invalid keys cause graceful error messages
-- Affordability feature is placeholder; future implementation planned
+- The affordability page accepts mortgage details directly or prefilled from a comparison, followed by income and expenses
 - This is an informational calculator, not financial advice or a mortgage offer. Users should confirm figures with a qualified adviser or lender.

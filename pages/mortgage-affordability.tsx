@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import Link from 'next/link'
+import { calculateMortgageDetails, MortgageValidationError } from '../utils/calculateMortgageDetails'
 
 const currency = new Intl.NumberFormat('en-GB', {
   style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -15,20 +16,14 @@ interface MortgageInputs {
   interestRate: number
 }
 
-const calculateMonthlyPayment = (inputs: MortgageInputs): number => {
-  if (inputs.price <= 0 || inputs.deposit <= 0) return 0
-  const principal = inputs.price - inputs.deposit
-  const monthlyRate = inputs.interestRate / 100 / 12
-  const numPayments = inputs.termYears * 12
-  return (principal * monthlyRate * Math.pow(1 + monthlyRate, numPayments)) / (Math.pow(1 + monthlyRate, numPayments) - 1)
-}
-
 type Step = 'mortgage_summary' | 'household_income' | 'results'
 
 const MortgageAffordability = () => {
   const router = useRouter()
   const { price, deposit, term, rate } = router.query
   const [step, setStep] = useState<Step>('mortgage_summary')
+  const [details, setDetails] = useState({ price: '', deposit: '', termYears: '', interestRate: '' })
+  const [showDetailsError, setShowDetailsError] = useState(false)
   const [householdIncome, setHouseholdIncome] = useState<number>(0)
   const [expenses, setExpenses] = useState({
     rent: 0,
@@ -40,6 +35,16 @@ const MortgageAffordability = () => {
   const totalMonthlyExpenses = expenses.rent + expenses.childcare + expenses.debts + expenses.other
   const disposableIncome = householdIncome - totalMonthlyExpenses
 
+  useEffect(() => {
+    if (!router.isReady) return
+    setDetails({
+      price: typeof price === 'string' ? price : '',
+      deposit: typeof deposit === 'string' ? deposit : '',
+      termYears: typeof term === 'string' ? term : '',
+      interestRate: typeof rate === 'string' ? rate : '',
+    })
+  }, [router.isReady, price, deposit, term, rate])
+
   // Scroll to top when results are displayed
   useEffect(() => {
     if (step === 'results') {
@@ -48,13 +53,26 @@ const MortgageAffordability = () => {
   }, [step])
 
   const scenario: MortgageInputs = {
-    price: price ? Number(price) : 0,
-    deposit: deposit ? Number(deposit) : 0,
-    termYears: term ? Number(term) : 0,
-    interestRate: rate ? Number(rate) : 0,
+    price: Number(details.price),
+    deposit: Number(details.deposit),
+    termYears: Number(details.termYears),
+    interestRate: Number(details.interestRate),
   }
 
-  const monthlyPayment = calculateMonthlyPayment(scenario)
+  let detailsError = ''
+  let monthlyPayment = 0
+  if (Object.values(details).some((value) => value.trim() === '')) {
+    detailsError = 'Enter all mortgage details to continue.'
+  } else {
+    try {
+      monthlyPayment = calculateMortgageDetails(
+        scenario.price, scenario.deposit, scenario.interestRate, scenario.termYears
+      ).monthlyPayment
+    } catch (error) {
+      if (!(error instanceof MortgageValidationError)) throw error
+      detailsError = error.message
+    }
+  }
 
   const isCurrentStep = (stepName: Step) => step === stepName
   const isCompletedStep = (stepName: Step) => {
@@ -122,6 +140,7 @@ const MortgageAffordability = () => {
                 
                 <button 
                   onClick={() => setStep('household_income')}
+                  disabled={!!detailsError}
                   className={`flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full font-semibold text-white transition cursor-pointer hover:opacity-80 ${
                     isCurrentStep('household_income') ? 'bg-navy' : isCompletedStep('household_income') ? 'bg-teal' : 'bg-teal-light'
                   }`}
@@ -136,6 +155,7 @@ const MortgageAffordability = () => {
                 
                 <button 
                   onClick={() => setStep('results')}
+                  disabled={!!detailsError}
                   className={`flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full font-semibold text-white transition cursor-pointer hover:opacity-80 ${
                     isCurrentStep('results') ? 'bg-navy' : isCompletedStep('results') ? 'bg-teal' : 'bg-teal-light'
                   }`}
@@ -148,30 +168,43 @@ const MortgageAffordability = () => {
 
             {/* Step 1: Mortgage Summary */}
             {step === 'mortgage_summary' && (
-              <div className="space-y-6">
+              <form className="space-y-6" onSubmit={(event) => {
+                event.preventDefault()
+                if (detailsError) {
+                  setShowDetailsError(true)
+                  return
+                }
+                setShowDetailsError(false)
+                setStep('household_income')
+              }} noValidate>
                 <div 
                   className="rounded-lg p-6 md:p-8 border bg-white border-light"
                 >
                   <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">Property price</span>
-                      <strong className="text-navy">{money(scenario.price)}</strong>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">Deposit</span>
-                      <strong className="text-navy">£{scenario.deposit.toLocaleString()}</strong>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">Mortgage term</span>
-                      <strong className="text-navy">{scenario.termYears} years</strong>
-                    </div>
-                    <div 
-                      className="pt-4 flex justify-between items-center border-t border-mint-border"
-                    >
-                      <span className="text-sm text-gray-500">Interest rate</span>
-                      <strong className="text-navy">{scenario.interestRate}%</strong>
-                    </div>
+                    {([
+                      { key: 'price', label: 'Property price (£)', min: '0', step: '0.01' },
+                      { key: 'deposit', label: 'Deposit (£)', min: '0', step: '0.01' },
+                      { key: 'termYears', label: 'Mortgage term (years)', min: '1', step: '1' },
+                      { key: 'interestRate', label: 'Annual interest rate (%)', min: '0', step: 'any' },
+                    ] as const).map(({ key, label, min, step: inputStep }) => (
+                      <div key={key}>
+                        <label htmlFor={key} className="block text-sm font-medium mb-2 text-navy">{label}</label>
+                        <input
+                          id={key}
+                          name={key}
+                          type="number"
+                          min={min}
+                          step={inputStep}
+                          value={details[key]}
+                          onChange={(event) => setDetails({ ...details, [key]: event.target.value })}
+                          className="w-full px-4 py-3 rounded-lg text-sm border border-light text-navy"
+                        />
+                      </div>
+                    ))}
                   </div>
+                  {showDetailsError && detailsError && (
+                    <p role="alert" className="text-sm text-red-error mt-4">{detailsError}</p>
+                  )}
                 </div>
 
                 <div 
@@ -179,26 +212,27 @@ const MortgageAffordability = () => {
                 >
                   <p className="text-sm mb-2 text-gray-500">Estimated monthly repayment</p>
                   <div className="flex items-baseline gap-2">
-                    <strong className="text-3xl md:text-4xl text-navy">{money(monthlyPayment)}</strong>
+                    <strong className="text-3xl md:text-4xl text-navy">{detailsError ? '—' : money(monthlyPayment)}</strong>
                     <span className="text-gray-500">/month</span>
                   </div>
                 </div>
 
                 <div className="flex gap-3">
                   <button
+                    type="button"
                     onClick={() => router.push('/mortgage-assistant')}
                     className="flex-1 py-3 md:py-4 rounded-lg font-medium transition bg-gray-300 text-navy hover:opacity-80"
                   >
                     Back
                   </button>
                   <button
-                    onClick={() => setStep('household_income')}
+                    type="submit"
                     className="flex-1 py-3 md:py-4 rounded-lg font-medium text-white bg-navy hover:opacity-90 transition"
                   >
                     Continue
                   </button>
                 </div>
-              </div>
+              </form>
             )}
 
             {/* Step 2: Household Income & Expenses */}
