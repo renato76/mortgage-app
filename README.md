@@ -12,6 +12,7 @@ A conversational UK mortgage assistant built with Next.js 15's Pages Router, Rea
 - **Mobile-first responsive design:** Fully responsive UI with stacked input/button layout across all screen sizes
 - **Modern chat interface:** Clean, minimalist chat bubbles inspired by contemporary messaging apps (no avatars)
 - **Affordability prompts:** Users can enter or edit mortgage details on the affordability page; initial calculations and selected comparison scenarios prefill those details
+- **Affordability estimate:** The target property price adds the deposit to the lower of 4.5 times gross applicant income or the loan supported by monthly income after entered costs and a 10% surplus buffer; it is illustrative, not a lender decision
 
 ## Run locally
 
