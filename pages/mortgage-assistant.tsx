@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
 import Chatbot, {
   ChatbotMortgageResults,
   MortgageComparison,
@@ -34,8 +35,11 @@ const MortgageAssistant = () => {
   const [resultsView, setResultsView] = useState<'estimate' | 'compare'>('estimate')
   const [inputs, setInputs] = useState<MortgageInputs | null>(null)
   const [resetKey, setResetKey] = useState(0)
+  const [conversationStarted, setConversationStarted] = useState(false)
+  const currentResetKey = useRef(0)
 
   const handleCalculation = (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => {
+    if (resetKey !== currentResetKey.current) return
     setChatbotResults(results)
     setComparison(null)
     setResultsView('estimate')
@@ -43,15 +47,19 @@ const MortgageAssistant = () => {
   }
 
   const handleComparison = (nextComparison: MortgageComparison) => {
+    if (resetKey !== currentResetKey.current) return
     setComparison(nextComparison)
     setResultsView('compare')
   }
 
   const handleReset = () => {
+    currentResetKey.current += 1
     setChatbotResults(null)
     setComparison(null)
+    setInputs(null)
+    setConversationStarted(false)
     setResultsView('estimate')
-    setResetKey(k => k + 1)
+    setResetKey(currentResetKey.current)
   }
 
   return (
@@ -64,10 +72,13 @@ const MortgageAssistant = () => {
         </div>
       </header>
       <main className={styles.main}>
-        <div className={styles.pageHeading}><div><h1>A clearer view of your mortgage.</h1></div></div>
+        <div className={styles.pageHeading}><div>
+          {conversationStarted && <button type="button" onClick={handleReset} className="mb-4 text-sm font-semibold text-[#006b54] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]">← Start again</button>}
+          <h1>A clearer view of your mortgage.</h1>
+        </div></div>
         <div className={styles.workspace}>
           <section id="conversation" className={styles.conversationSection} aria-label="Mortgage conversation">
-            <Chatbot key={resetKey} setChatbotResults={handleCalculation} setComparison={handleComparison} />
+            <Chatbot key={resetKey} setChatbotResults={handleCalculation} setComparison={handleComparison} onConversationStarted={() => setConversationStarted(true)} />
           </section>
           {(chatbotResults || comparison) && (
             <aside id="mortgage-results" className={styles.results} aria-label="Mortgage results" aria-live="polite">
@@ -124,6 +135,22 @@ const MortgageAssistant = () => {
                 </>}
                 {inputs && <dl className={styles.assumptions}><div><dt>Property price</dt><dd>{money(inputs.price)}</dd></div><div><dt>Deposit</dt><dd>{money(inputs.deposit)}</dd></div><div><dt>Annual rate</dt><dd>{inputs.interestRate}%</dd></div><div><dt>Term</dt><dd>{inputs.termYears} years</dd></div></dl>}
                 <p className={styles.disclaimer}>Assumes an unchanged rate over the full term. Excludes purchase taxes, fees and other buying costs.</p>
+                {inputs && (
+                  <Link
+                    className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded bg-[#00c99a] px-5 py-3 font-semibold text-navy no-underline transition-colors hover:bg-[#00b98d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]"
+                    href={{
+                      pathname: '/mortgage-affordability',
+                      query: {
+                        price: inputs.price,
+                        deposit: inputs.deposit,
+                        term: inputs.termYears,
+                        rate: inputs.interestRate,
+                      },
+                    }}
+                  >
+                    Check affordability →
+                  </Link>
+                )}
               </>
             ) : (
               <div className={styles.emptyResults}><h2>Your mortgage,<br />at a glance.</h2><div className={styles.emptyPayment}><p>Estimated monthly repayment</p><strong>&pound;&nbsp;&mdash;<span>/ month</span></strong></div><dl className={styles.breakdown}><div><dt>Mortgage borrowing</dt><dd>&mdash;</dd></div><div><dt>Total interest</dt><dd>&mdash;</dd></div><div><dt>Total mortgage repayments</dt><dd>&mdash;</dd></div></dl><div className={styles.emptyRule} /><p className={styles.disclaimer}>No assumptions. No figures until your scenario is calculated.</p></div>

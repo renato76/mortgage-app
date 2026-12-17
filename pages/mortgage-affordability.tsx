@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import Link from 'next/link'
+import { calculateMortgageDetails, MortgageValidationError } from '../utils/calculateMortgageDetails'
 
 const currency = new Intl.NumberFormat('en-GB', {
   style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -15,21 +16,16 @@ interface MortgageInputs {
   interestRate: number
 }
 
-const calculateMonthlyPayment = (inputs: MortgageInputs): number => {
-  if (inputs.price <= 0 || inputs.deposit <= 0) return 0
-  const principal = inputs.price - inputs.deposit
-  const monthlyRate = inputs.interestRate / 100 / 12
-  const numPayments = inputs.termYears * 12
-  return (principal * monthlyRate * Math.pow(1 + monthlyRate, numPayments)) / (Math.pow(1 + monthlyRate, numPayments) - 1)
-}
-
 type Step = 'mortgage_summary' | 'household_income' | 'results'
 
 const MortgageAffordability = () => {
   const router = useRouter()
   const { price, deposit, term, rate } = router.query
   const [step, setStep] = useState<Step>('mortgage_summary')
+  const [details, setDetails] = useState({ price: '', deposit: '', termYears: '', interestRate: '' })
+  const [showDetailsError, setShowDetailsError] = useState(false)
   const [householdIncome, setHouseholdIncome] = useState<number>(0)
+  const [financesConfirmed, setFinancesConfirmed] = useState(false)
   const [expenses, setExpenses] = useState({
     rent: 0,
     childcare: 0,
@@ -39,6 +35,21 @@ const MortgageAffordability = () => {
 
   const totalMonthlyExpenses = expenses.rent + expenses.childcare + expenses.debts + expenses.other
   const disposableIncome = householdIncome - totalMonthlyExpenses
+  const financesError = !Number.isFinite(householdIncome) || householdIncome <= 0
+    ? 'Enter a monthly household income greater than zero.'
+    : Object.values(expenses).some((expense) => !Number.isFinite(expense) || expense < 0) || !Number.isFinite(totalMonthlyExpenses)
+      ? 'Enter monthly costs that are zero or greater.'
+      : ''
+
+  useEffect(() => {
+    if (!router.isReady) return
+    setDetails({
+      price: typeof price === 'string' ? price : '',
+      deposit: typeof deposit === 'string' ? deposit : '',
+      termYears: typeof term === 'string' ? term : '',
+      interestRate: typeof rate === 'string' ? rate : '',
+    })
+  }, [router.isReady, price, deposit, term, rate])
 
   // Scroll to top when results are displayed
   useEffect(() => {
@@ -48,13 +59,26 @@ const MortgageAffordability = () => {
   }, [step])
 
   const scenario: MortgageInputs = {
-    price: price ? Number(price) : 0,
-    deposit: deposit ? Number(deposit) : 0,
-    termYears: term ? Number(term) : 0,
-    interestRate: rate ? Number(rate) : 0,
+    price: Number(details.price),
+    deposit: Number(details.deposit),
+    termYears: Number(details.termYears),
+    interestRate: Number(details.interestRate),
   }
 
-  const monthlyPayment = calculateMonthlyPayment(scenario)
+  let detailsError = ''
+  let monthlyPayment = 0
+  if (Object.values(details).some((value) => value.trim() === '')) {
+    detailsError = 'Enter all mortgage details to continue.'
+  } else {
+    try {
+      monthlyPayment = calculateMortgageDetails(
+        scenario.price, scenario.deposit, scenario.interestRate, scenario.termYears
+      ).monthlyPayment
+    } catch (error) {
+      if (!(error instanceof MortgageValidationError)) throw error
+      detailsError = error.message
+    }
+  }
 
   const isCurrentStep = (stepName: Step) => step === stepName
   const isCompletedStep = (stepName: Step) => {
@@ -64,8 +88,8 @@ const MortgageAffordability = () => {
 
   const monthlyAffordable = disposableIncome
   const remainingAfterMortgage = disposableIncome - monthlyPayment
-  const affordabilityRatio = disposableIncome > 0 ? (monthlyPayment / disposableIncome) * 100 : 0
-  const isAffordable = affordabilityRatio <= 40
+  const affordabilityRatio = disposableIncome > 0 ? (monthlyPayment / disposableIncome) * 100 : null
+  const isAffordable = affordabilityRatio !== null && affordabilityRatio <= 40
 
   // Calculate maximum house price they can afford
   const maxMonthlyPayment = disposableIncome * 0.40
@@ -122,6 +146,7 @@ const MortgageAffordability = () => {
                 
                 <button 
                   onClick={() => setStep('household_income')}
+                  disabled={!!detailsError}
                   className={`flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full font-semibold text-white transition cursor-pointer hover:opacity-80 ${
                     isCurrentStep('household_income') ? 'bg-navy' : isCompletedStep('household_income') ? 'bg-teal' : 'bg-teal-light'
                   }`}
@@ -136,6 +161,7 @@ const MortgageAffordability = () => {
                 
                 <button 
                   onClick={() => setStep('results')}
+                  disabled={!!detailsError || !!financesError || !financesConfirmed}
                   className={`flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full font-semibold text-white transition cursor-pointer hover:opacity-80 ${
                     isCurrentStep('results') ? 'bg-navy' : isCompletedStep('results') ? 'bg-teal' : 'bg-teal-light'
                   }`}
@@ -148,30 +174,43 @@ const MortgageAffordability = () => {
 
             {/* Step 1: Mortgage Summary */}
             {step === 'mortgage_summary' && (
-              <div className="space-y-6">
+              <form className="space-y-6" onSubmit={(event) => {
+                event.preventDefault()
+                if (detailsError) {
+                  setShowDetailsError(true)
+                  return
+                }
+                setShowDetailsError(false)
+                setStep('household_income')
+              }} noValidate>
                 <div 
                   className="rounded-lg p-6 md:p-8 border bg-white border-light"
                 >
                   <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">Property price</span>
-                      <strong className="text-navy">{money(scenario.price)}</strong>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">Deposit</span>
-                      <strong className="text-navy">£{scenario.deposit.toLocaleString()}</strong>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">Mortgage term</span>
-                      <strong className="text-navy">{scenario.termYears} years</strong>
-                    </div>
-                    <div 
-                      className="pt-4 flex justify-between items-center border-t border-mint-border"
-                    >
-                      <span className="text-sm text-gray-500">Interest rate</span>
-                      <strong className="text-navy">{scenario.interestRate}%</strong>
-                    </div>
+                    {([
+                      { key: 'price', label: 'Property price (£)', min: '0', step: '0.01' },
+                      { key: 'deposit', label: 'Deposit (£)', min: '0', step: '0.01' },
+                      { key: 'termYears', label: 'Mortgage term (years)', min: '1', step: '1' },
+                      { key: 'interestRate', label: 'Annual interest rate (%)', min: '0', step: 'any' },
+                    ] as const).map(({ key, label, min, step: inputStep }) => (
+                      <div key={key}>
+                        <label htmlFor={key} className="block text-sm font-medium mb-2 text-navy">{label}</label>
+                        <input
+                          id={key}
+                          name={key}
+                          type="number"
+                          min={min}
+                          step={inputStep}
+                          value={details[key]}
+                          onChange={(event) => setDetails({ ...details, [key]: event.target.value })}
+                          className="w-full px-4 py-3 rounded-lg text-sm border border-light text-navy"
+                        />
+                      </div>
+                    ))}
                   </div>
+                  {showDetailsError && detailsError && (
+                    <p role="alert" className="text-sm text-red-error mt-4">{detailsError}</p>
+                  )}
                 </div>
 
                 <div 
@@ -179,26 +218,27 @@ const MortgageAffordability = () => {
                 >
                   <p className="text-sm mb-2 text-gray-500">Estimated monthly repayment</p>
                   <div className="flex items-baseline gap-2">
-                    <strong className="text-3xl md:text-4xl text-navy">{money(monthlyPayment)}</strong>
+                    <strong className="text-3xl md:text-4xl text-navy">{detailsError ? '—' : money(monthlyPayment)}</strong>
                     <span className="text-gray-500">/month</span>
                   </div>
                 </div>
 
                 <div className="flex gap-3">
                   <button
+                    type="button"
                     onClick={() => router.push('/mortgage-assistant')}
                     className="flex-1 py-3 md:py-4 rounded-lg font-medium transition bg-gray-300 text-navy hover:opacity-80"
                   >
                     Back
                   </button>
                   <button
-                    onClick={() => setStep('household_income')}
+                    type="submit"
                     className="flex-1 py-3 md:py-4 rounded-lg font-medium text-white bg-navy hover:opacity-90 transition"
                   >
                     Continue
                   </button>
                 </div>
-              </div>
+              </form>
             )}
 
             {/* Step 2: Household Income & Expenses */}
@@ -212,7 +252,7 @@ const MortgageAffordability = () => {
                 <div 
                   className="rounded-lg p-4 border bg-white border-light"
                 >
-                  <label className="block text-sm font-medium mb-2 text-navy">
+                  <label htmlFor="householdIncome" className="block text-sm font-medium mb-2 text-navy">
                     What is your total household income (after tax) per month?
                   </label>
                   <p className="text-xs mb-4 text-gray-500">Monthly income that&apos;s available to spend after tax and national insurance</p>
@@ -220,6 +260,10 @@ const MortgageAffordability = () => {
                     <span className="text-gray-500">£</span>
                     <input
                       type="number"
+                      id="householdIncome"
+                      name="householdIncome"
+                      min="0"
+                      step="any"
                       value={householdIncome || ''}
                       onChange={(e) => setHouseholdIncome(Number(e.target.value))}
                       placeholder="Monthly income"
@@ -240,12 +284,16 @@ const MortgageAffordability = () => {
                   <h3 className="font-semibold mb-4 text-navy">Do you have existing monthly costs?</h3>
                   <div className="space-y-3">
                     <div className="rounded-lg p-4 border bg-white border-light">
-                      <label className="text-sm font-medium text-navy">Rent or housing costs</label>
+                      <label htmlFor="rent" className="text-sm font-medium text-navy">Rent or housing costs</label>
                       <p className="text-xs mt-1 mb-2 text-gray-500">Current rent, mortgage, or housing payments you&apos;re committed to</p>
                       <div className="flex items-center gap-2">
                         <span className="text-gray-500">£</span>
                         <input
                           type="number"
+                          id="rent"
+                          name="rent"
+                          min="0"
+                          step="any"
                           value={expenses.rent || ''}
                           onChange={(e) => setExpenses({ ...expenses, rent: Number(e.target.value) })}
                           placeholder="0"
@@ -262,12 +310,16 @@ const MortgageAffordability = () => {
                     </div>
 
                     <div className="rounded-lg p-4 border bg-white border-light">
-                      <label className="text-sm font-medium text-navy">Childcare costs</label>
+                      <label htmlFor="childcare" className="text-sm font-medium text-navy">Childcare costs</label>
                       <p className="text-xs mt-1 mb-2 text-gray-500">Nursery, nanny, or school fees you&apos;re currently paying</p>
                       <div className="flex items-center gap-2">
                         <span className="text-gray-500">£</span>
                         <input
                           type="number"
+                          id="childcare"
+                          name="childcare"
+                          min="0"
+                          step="any"
                           value={expenses.childcare || ''}
                           onChange={(e) => setExpenses({ ...expenses, childcare: Number(e.target.value) })}
                           placeholder="0"
@@ -284,12 +336,16 @@ const MortgageAffordability = () => {
                     </div>
 
                     <div className="rounded-lg p-4 border bg-white border-light">
-                      <label className="text-sm font-medium text-navy">Existing debts or loans</label>
+                      <label htmlFor="debts" className="text-sm font-medium text-navy">Existing debts or loans</label>
                       <p className="text-xs mt-1 mb-2 text-gray-500">Car loans, credit cards, student loans, or other monthly debt payments</p>
                       <div className="flex items-center gap-2">
                         <span className="text-gray-500">£</span>
                         <input
                           type="number"
+                          id="debts"
+                          name="debts"
+                          min="0"
+                          step="any"
                           value={expenses.debts || ''}
                           onChange={(e) => setExpenses({ ...expenses, debts: Number(e.target.value) })}
                           placeholder="0"
@@ -306,7 +362,7 @@ const MortgageAffordability = () => {
                     </div>
 
                     <div className="rounded-lg p-4 border bg-white border-light">
-                      <label className="text-sm font-medium text-navy">Other monthly commitments</label>
+                      <label htmlFor="other" className="text-sm font-medium text-navy">Other monthly commitments</label>
                       <p className="text-xs mt-1 mb-2 text-gray-500">
                         <strong>Include:</strong> Subscriptions, gym memberships, insurance premiums, regular support payments<br/>
                         <strong>Don&apos;t include:</strong> Groceries, utilities, or one-off expenses
@@ -315,6 +371,10 @@ const MortgageAffordability = () => {
                         <span className="text-gray-500">£</span>
                         <input
                           type="number"
+                          id="other"
+                          name="other"
+                          min="0"
+                          step="any"
                           value={expenses.other || ''}
                           onChange={(e) => setExpenses({ ...expenses, other: Number(e.target.value) })}
                           placeholder="0"
@@ -335,13 +395,14 @@ const MortgageAffordability = () => {
                 <div className="rounded-lg p-6 mb-2 bg-mint">
                   <p className="text-sm font-medium mb-1 text-navy">Your disposable income</p>
                   <p className={`text-2xl font-bold ${disposableIncome > 0 ? 'text-teal' : 'text-red-error'}`}>
-                    {money(Math.max(0, disposableIncome))} per month
+                    {money(disposableIncome)} per month
                   </p>
                   <p className="text-xs mt-2 text-gray-500">
-                    {money(householdIncome)} - {money(totalMonthlyExpenses)} = {money(Math.max(0, disposableIncome))}
+                    {money(householdIncome)} - {money(totalMonthlyExpenses)} = {money(disposableIncome)}
                   </p>
                 </div>
 
+                {financesError && <p role="alert" className="text-sm text-red-error">{financesError}</p>}
                 <div className="flex gap-3">
                   <button
                     onClick={() => setStep('mortgage_summary')}
@@ -350,8 +411,11 @@ const MortgageAffordability = () => {
                     Back
                   </button>
                   <button
-                    onClick={() => setStep('results')}
-                    disabled={householdIncome <= 0}
+                    onClick={() => {
+                      setFinancesConfirmed(true)
+                      setStep('results')
+                    }}
+                    disabled={!!financesError}
                     className="flex-1 py-3 md:py-4 rounded-lg font-medium text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition bg-navy"
                   >
                     Check Affordability
@@ -365,17 +429,27 @@ const MortgageAffordability = () => {
               <div className="space-y-8">
                 <div className="text-center">
                   <p className="text-xs font-semibold tracking-wide mb-4 text-gray-500">YOUR RESULTS</p>
-                  <h1 className="text-3xl md:text-4xl font-bold mb-2 text-navy">
-                    You could buy a home worth up to
-                  </h1>
-                  <div className="text-5xl md:text-6xl font-bold my-6 text-navy">
-                    {money(maxPropertyPrice)}
-                  </div>
-                  <p className="text-lg mb-4 text-gray-500">
-                    vs {money(scenario.price)} for this property
-                  </p>
+                  {affordabilityRatio === null ? (
+                    <h1 className="text-3xl md:text-4xl font-bold mb-2 text-navy">
+                      No disposable income remains for mortgage repayments
+                    </h1>
+                  ) : (
+                    <>
+                      <h1 className="text-3xl md:text-4xl font-bold mb-2 text-navy">
+                        You could buy a home worth up to
+                      </h1>
+                      <div className="text-5xl md:text-6xl font-bold my-6 text-navy">
+                        {money(maxPropertyPrice)}
+                      </div>
+                      <p className="text-lg mb-4 text-gray-500">
+                        vs {money(scenario.price)} for this property
+                      </p>
+                    </>
+                  )}
                   <p className={`text-sm ${isAffordable ? 'text-teal' : 'text-red-error'}`}>
-                    {isAffordable ? '✓ You can afford this mortgage' : '✗ This mortgage may be stretching'}
+                    {affordabilityRatio === null
+                      ? 'Your monthly costs meet or exceed your income.'
+                      : isAffordable ? '✓ You can afford this mortgage' : '✗ This mortgage may be stretching'}
                   </p>
                 </div>
 
@@ -402,8 +476,8 @@ const MortgageAffordability = () => {
                       <strong className="text-navy">{money(monthlyPayment)}</strong>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-gray-500">As % of monthly income</span>
-                      <strong className="text-navy">{affordabilityRatio.toFixed(1)}%</strong>
+                      <span className="text-gray-500">As % of disposable income</span>
+                      <strong className="text-navy">{affordabilityRatio === null ? 'Not available' : `${affordabilityRatio.toFixed(1)}%`}</strong>
                     </div>
                     <div className="pt-3 border-t border-light">
                       <div className="flex justify-between items-center">
@@ -412,21 +486,21 @@ const MortgageAffordability = () => {
                       </div>
                     </div>
                   </div>
-                  {affordabilityRatio <= 30 && (
+                  {affordabilityRatio !== null && affordabilityRatio <= 30 && (
                     <div className="mt-4 p-3 rounded bg-mint">
-                      <p className="text-sm font-medium text-teal">✓ Excellent affordability (under 30% of income)</p>
+                      <p className="text-sm font-medium text-teal">✓ Excellent affordability (up to 30% of disposable income)</p>
                       <p className="text-xs mt-2 text-gray-500">Your remaining income comfortably covers living expenses, savings, and emergencies.</p>
                     </div>
                   )}
-                  {affordabilityRatio > 30 && affordabilityRatio <= 40 && (
+                  {affordabilityRatio !== null && affordabilityRatio > 30 && affordabilityRatio <= 40 && (
                     <div className="mt-4 p-3 rounded bg-mint">
-                      <p className="text-sm font-medium text-teal">✓ Good affordability (30-40% of income)</p>
+                      <p className="text-sm font-medium text-teal">✓ Good affordability (30-40% of disposable income)</p>
                       <p className="text-xs mt-2 text-gray-500">Your remaining income covers living expenses and allows for some savings and unexpected costs.</p>
                     </div>
                   )}
-                  {affordabilityRatio > 40 && (
+                  {affordabilityRatio !== null && affordabilityRatio > 40 && (
                     <div className="mt-4 p-3 rounded bg-red-light">
-                      <p className="text-sm font-medium text-red-error">⚠ Tight affordability (over 40% of income)</p>
+                      <p className="text-sm font-medium text-red-error">⚠ Tight affordability (over 40% of disposable income)</p>
                       <p className="text-xs mt-2 text-gray-500">Your remaining income must cover groceries, utilities, transport, insurance, and other living costs. You&apos;ll have limited flexibility for savings or emergencies. Consider adjusting your budget or looking at more affordable properties.</p>
                     </div>
                   )}

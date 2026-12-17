@@ -5,13 +5,13 @@ A conversational UK mortgage assistant built with Next.js 15's Pages Router, Rea
 ## Features
 
 - **Conversational input collection:** Chat-based wizard collects property price, deposit, mortgage term, and interest rate with smart validation and easy error correction
+- **Welcome intent selection:** Choose an option or type a request to start a repayment calculation, affordability check, or mortgage question. Typed figures are not yet carried into the selected journey.
 - **Scenario comparison:** Compare different mortgage scenarios side-by-side with monthly repayment changes, total interest differences, and detailed comparison tables
 - **Input validation:** Real-world constraints for property price (£50k-£2m), minimum deposit (10%), term (5-30 years), and interest rates (0.5-10%)
 - **Scenario suggestions:** Bot suggests pre-filled scenarios (e.g., "What if I increase deposit by £10k?" or "5% interest rate and 25 year term")
 - **Mobile-first responsive design:** Fully responsive UI with stacked input/button layout across all screen sizes
 - **Modern chat interface:** Clean, minimalist chat bubbles inspired by contemporary messaging apps (no avatars)
-- **Affordability prompts:** After each comparison, users can explore affordability based on income and outgoings
-- **Easy corrections:** "Go Back" button allows users to change any previously entered value without restarting
+- **Affordability prompts:** Users can enter or edit mortgage details on the affordability page; initial calculations and selected comparison scenarios prefill those details
 
 ## Run locally
 
@@ -66,13 +66,13 @@ The repayment calculation assumes a fixed annual interest rate and regular month
 1. The chat component (`Chatbot.tsx`) manages conversation state in React, including inputStage tracking for the multi-phase input collection
 2. During input collection (price → deposit → term → rate), the component validates locally with sensible business rules
 3. Smart input parser handles natural phrases like "deposit 90k" or "price 450000" without requiring exact keywords
-4. "Go Back" button lets users change any previous input by showing an edit menu (CTA type: `edit_inputs`)
+4. "Start again" clears the conversation and results
 5. Once all 4 values are collected, the chat posts them to `POST /api/chatbot` along with conversation history
 6. The API route sends the request to OpenAI using the `gpt-3.5-turbo` model and provides `calculateMortgagePayment` and `compareMortgageScenario` function tools
 7. When the assistant uses a tool, the API performs the calculation server-side and returns results
 8. Results appear in the right panel; chat shows a dynamic benefit message explaining the comparison
 9. After comparison results, an affordability prompt offers "Explore affordability" or "Try another scenario"
-10. "Try another scenario" shows suggestion examples; "Explore affordability" is placeholder for future feature
+10. "Try another scenario" shows suggestion examples; "Explore affordability" lets users select a scenario to use on the affordability page
 
 ## Input validation
 
@@ -115,5 +115,5 @@ styles/
 
 - Results are held in client state and not persisted; refreshing the page clears chat history
 - Chatbot requires a valid `OPENAI_API_KEY` in `.env.local`; missing or invalid keys cause graceful error messages
-- Affordability feature is placeholder; future implementation planned
+- The affordability page accepts mortgage details directly or prefilled from a calculation or comparison, followed by income and expenses
 - This is an informational calculator, not financial advice or a mortgage offer. Users should confirm figures with a qualified adviser or lender.

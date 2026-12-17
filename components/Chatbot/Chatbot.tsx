@@ -50,6 +50,7 @@ export interface MortgageComparison {
 interface ChatbotProps {
   setChatbotResults: (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => void
   setComparison: (comparison: MortgageComparison) => void
+  onConversationStarted: () => void
   initialInputs?: MortgageInputs | null
 }
 
@@ -65,7 +66,7 @@ interface CtaPrompt {
   options: CtaPromptOption[]
 }
 
-const Chatbot = ({ setChatbotResults, setComparison, initialInputs }: ChatbotProps) => {
+const Chatbot = ({ setChatbotResults, setComparison, onConversationStarted, initialInputs }: ChatbotProps) => {
   const router = useRouter()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
@@ -93,11 +94,20 @@ const Chatbot = ({ setChatbotResults, setComparison, initialInputs }: ChatbotPro
     scenarioInputs: MortgageInputs
   } | null>(null)
 
-  const welcomeMessage = `Welcome to your Mortgage Assistant.
+  const welcomeMessage = `Welcome to your Mortgage Assistant!
 
-I can help you explore mortgage repayments and compare different scenarios.
+I can help you with:
+• Calculate mortgage repayments
+• Check if you can afford a property
+• Answer mortgage questions
 
-Let's start with the property price. How much are you looking to spend?`
+What would you like to do?`
+
+useEffect(() => {
+  if (messages.some((message) => message.role === 'user')) {
+    onConversationStarted()
+  }
+}, [messages, onConversationStarted])
 
 useEffect(() => {
   if (messages.length === 0) {
@@ -107,7 +117,28 @@ useEffect(() => {
         content: welcomeMessage,
       },
     ])
-    setInputStage('price')
+    // Set initial CTA prompt with the three main options
+    setCtaPrompt({
+      question: 'What would you like to do?',
+      type: 'initial_intent_selection',
+      options: [
+        { 
+          label: 'Calculate mortgage repayments', 
+          value: 'mortgage_calc',
+          description: 'Calculate your monthly payments and total cost'
+        },
+        { 
+          label: 'Check if I can afford a property', 
+          value: 'affordability_check',
+          description: 'Assess affordability based on your income'
+        },
+        { 
+          label: 'Answer mortgage questions', 
+          value: 'general_question',
+          description: 'Learn about mortgages and terminology'
+        },
+      ],
+    })
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [])
@@ -411,7 +442,50 @@ useEffect(() => {
     if (!messageToSend.trim()) return
 
     setInput('')
-    
+
+    if (ctaPrompt?.type === 'initial_intent_selection') {
+      requestInFlight.current = true
+      setLoading(true)
+      setError(null)
+      setErrorType(null)
+      setFailedMessages(null)
+      try {
+        const response = await fetch('/api/classify-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: messageToSend }),
+        })
+        const data: unknown = await response.json()
+        if (!response.ok) {
+          const message = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
+            ? data.error
+            : 'Unable to identify your request. Please try again or choose an option.'
+          throw new Error(message)
+        }
+        if (!data || typeof data !== 'object' || !('intent' in data) ||
+          typeof data.intent !== 'string' ||
+          !['mortgage_calc', 'affordability_check', 'general_question', 'unclear'].includes(data.intent)) {
+          throw new Error('Unable to identify your request. Please try again or choose an option.')
+        }
+        if (data.intent === 'unclear') {
+          setMessages(prev => [...prev,
+            { role: 'user', content: messageToSend },
+            { role: 'assistant', content: 'Please choose an option below, or tell me whether you want to calculate repayments, check affordability, or ask a mortgage question.' },
+          ])
+        } else {
+          handleCtaSelection(data.intent, messageToSend)
+        }
+      } catch (error) {
+        setInput(messageToSend)
+        setError(error instanceof Error ? error.message : 'Unable to identify your request. Please try again or choose an option.')
+        setErrorType('permanent')
+      } finally {
+        requestInFlight.current = false
+        setLoading(false)
+      }
+      return
+    }
+
     // Handle input collection stage
     if (inputStage === 'price' || inputStage === 'deposit' || inputStage === 'term' || inputStage === 'rate') {
       // Check for "go back", "change", "start over" commands
@@ -419,7 +493,7 @@ useEffect(() => {
       if (lowerInput.includes('back') || lowerInput.includes('change') || lowerInput.includes('start over') || lowerInput.includes('restart') || lowerInput === 'go back') {
         setMessages(prev => [...prev, 
           { role: 'user', content: messageToSend },
-          { role: 'assistant', content: 'What would you like to do?\n\n• Start over with new numbers\n• Change the property price\n• Change the deposit\n• Change the mortgage term\n• Change the interest rate' }
+          { role: 'assistant', content: 'Use Start again above to begin a new conversation.' }
         ])
         return
       }
@@ -568,8 +642,103 @@ useEffect(() => {
     await submitMessages([...messages, messageObj])
   }
 
-  const handleCtaSelection = (value: string) => {
+  const navigateToAffordability = (scenario: MortgageInputs) => {
+    const params = new URLSearchParams({
+      price: scenario.price.toString(),
+      deposit: scenario.deposit.toString(),
+      term: scenario.termYears.toString(),
+      rate: scenario.interestRate.toString(),
+    })
+    router.push(`/mortgage-affordability?${params.toString()}`)
+  }
+
+  const handleCtaSelection = (value: string, userMessage?: string) => {
     if (!value || !ctaPrompt) return
+    setError(null)
+    setErrorType(null)
+    
+    // Handle initial intent selection (the three main options on welcome)
+    if (ctaPrompt.type === 'initial_intent_selection') {
+      setCtaPrompt(null)
+      
+      if (value === 'mortgage_calc') {
+        setInputStage('price')
+        setMessages(prev => [...prev, 
+          { role: 'user', content: userMessage ?? 'I want to calculate mortgage repayments' },
+          { role: 'assistant', content: 'Great! I\'ll help you calculate your mortgage. Let\'s start with the property price. How much are you looking to spend?' }
+        ])
+        return
+      }
+      
+      if (value === 'affordability_check') {
+        setMessages(prev => [...prev, 
+          { role: 'user', content: userMessage ?? 'I want to check if I can afford a property' }
+        ])
+        setCtaPrompt({
+          question: 'I\'ll help you assess what you can afford based on your income and expenses. This will take you to our Mortgage Affordability calculator where you can:',
+          type: 'affordability_launch',
+          options: [
+            { 
+              label: 'Yes, check affordability', 
+              value: 'launch_affordability',
+              description: 'Calculate how much you can safely borrow'
+            },
+            { 
+              label: 'Go back', 
+              value: 'go_back',
+              description: 'Return to main menu'
+            }
+          ]
+        })
+        return
+      }
+      
+      if (value === 'general_question') {
+        setMessages(prev => [...prev, 
+          { role: 'user', content: userMessage ?? 'I have a question about mortgages' },
+          { role: 'assistant', content: 'I\'d be happy to help! This feature is coming soon. For now, feel free to ask your question and I can help with calculation examples or you can visit our resources section.' }
+        ])
+        setCtaPrompt(null)
+        return
+      }
+    }
+    
+    // Handle affordability launch confirmation
+    if (ctaPrompt.type === 'affordability_launch') {
+      if (value === 'launch_affordability') {
+        router.push('/mortgage-affordability')
+        return
+      }
+      
+      if (value === 'go_back') {
+        setMessages(prev => [...prev, 
+          { role: 'user', content: 'Go back' },
+          { role: 'assistant', content: welcomeMessage }
+        ])
+        setCtaPrompt({
+          question: 'What would you like to do?',
+          type: 'initial_intent_selection',
+          options: [
+            { 
+              label: 'Calculate mortgage repayments', 
+              value: 'mortgage_calc',
+              description: 'Calculate your monthly payments and total cost'
+            },
+            { 
+              label: 'Check if I can afford a property', 
+              value: 'affordability_check',
+              description: 'Assess affordability based on your income'
+            },
+            { 
+              label: 'Answer mortgage questions', 
+              value: 'general_question',
+              description: 'Learn about mortgages and terminology'
+            },
+          ],
+        })
+        return
+      }
+    }
     
     // If they want to compare scenarios, show helpful suggestions
     if (ctaPrompt.type === 'scenario_comparison' && value === 'compare_scenarios') {
@@ -585,46 +754,6 @@ useEffect(() => {
       setCtaPrompt(null)
       setInputStage('comparison_prompt')
       
-      return
-    }
-    
-    // Handle edit inputs menu
-    if (ctaPrompt.type === 'edit_inputs') {
-      if (value === 'restart') {
-        setCollectedInputs({})
-        setInputStage('price')
-        setCtaPrompt(null)
-        setMessages(prev => [...prev, 
-          { role: 'user', content: 'Start over' },
-          { role: 'assistant', content: 'Great! Let\'s start fresh.\n\nSo first of all, what\'s the property price?' }
-        ])
-        return
-      }
-      
-      const stageMap: Record<string, 'price' | 'deposit' | 'term' | 'rate'> = {
-        'change_price': 'price',
-        'change_deposit': 'deposit',
-        'change_term': 'term',
-        'change_rate': 'rate'
-      }
-      
-      const newStage = stageMap[value]
-      if (newStage) {
-        setInputStage(newStage)
-        setCtaPrompt(null)
-        
-        const prompts: Record<'price' | 'deposit' | 'term' | 'rate', string> = {
-          'price': 'What\'s the property price?',
-          'deposit': 'What\'s your deposit?',
-          'term': 'What\'s the mortgage term in years?',
-          'rate': 'What\'s the interest rate (annual %)?'
-        }
-        
-        setMessages(prev => [...prev, 
-          { role: 'user', content: `Change the ${newStage}` },
-          { role: 'assistant', content: prompts[newStage] }
-        ])
-      }
       return
     }
     
@@ -678,14 +807,7 @@ useEffect(() => {
           ? comparisonContext.originalInputs 
           : comparisonContext.scenarioInputs
         
-        const params = new URLSearchParams({
-          price: scenario.price.toString(),
-          deposit: scenario.deposit.toString(),
-          term: scenario.termYears.toString(),
-          rate: scenario.interestRate.toString(),
-        })
-        
-        router.push(`/mortgage-affordability?${params.toString()}`)
+        navigateToAffordability(scenario)
       }
       return
     }
@@ -760,7 +882,9 @@ useEffect(() => {
                 <button
                   key={opt.value}
                   disabled={loading}
-                  className={`${styles.actionButton} ${
+                  className={ctaPrompt.type === 'initial_intent_selection'
+                    ? 'min-h-[44px] flex-[1_1_100%] rounded border border-[#bcb8cc] bg-[#f5f6f8] px-4 py-3 text-left text-navy transition-colors hover:border-teal hover:bg-[#e5faf3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]'
+                    : `${styles.actionButton} ${
                     opt.value === 'explore_affordability' ? styles.primaryCta : ''
                   } ${
                     opt.value === 'try_another_scenario' ? styles.secondaryCta : ''
@@ -769,10 +893,10 @@ useEffect(() => {
                   }`}
                   onClick={() => handleCtaSelection(opt.value)}
                 >
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontWeight: 500 }}>{opt.label}</div>
+                  <div className="text-left">
+                    <div className="font-medium">{opt.label}</div>
                     {opt.description && (
-                      <div style={{ fontSize: '0.85em', opacity: 0.8, marginTop: '4px' }}>
+                      <div className={`mt-1 text-[0.85em] ${ctaPrompt.type === 'initial_intent_selection' ? 'opacity-100' : 'opacity-80'}`}>
                         {opt.description}
                       </div>
                     )}
@@ -831,34 +955,11 @@ useEffect(() => {
         <button
           ref={sendButtonRef}
           onClick={() => sendMessage()}
-          disabled={loading}
-          className={styles.actionButton}
+          disabled={loading || !input.trim()}
+          className={`${styles.actionButton} mt-2 !border-[#00c99a] !bg-[#00c99a] !text-center !font-bold !text-navy enabled:hover:!border-[#00b98d] enabled:hover:!bg-[#00b98d] disabled:!opacity-100 max-[760px]:mt-3`}
         >
           {loading ? 'Sending...' : 'Send'}
         </button>
-        
-        {(inputStage === 'deposit' || inputStage === 'term' || inputStage === 'rate') && (
-          <button
-            onClick={() => {
-              setCtaPrompt({
-                question: '',
-                type: 'edit_inputs',
-                options: [
-                  { label: 'Start over with new numbers', value: 'restart' },
-                  { label: 'Change the property price', value: 'change_price' },
-                  { label: 'Change the deposit', value: 'change_deposit' },
-                  { label: 'Change the mortgage term', value: 'change_term' },
-                  { label: 'Change the interest rate', value: 'change_rate' }
-                ]
-              })
-            }}
-            disabled={loading}
-            className={styles.actionButton}
-            style={{ background: '#f0f1f5', color: '#555', border: '1px solid #ddd' }}
-          >
-            Go Back
-          </button>
-        )}
       </div>
     </div>
   )
