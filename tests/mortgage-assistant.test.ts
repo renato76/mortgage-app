@@ -21,6 +21,77 @@ test('assistant shows the conversation without results or calculator fields init
   expect(html).not.toContain('Homewise')
 })
 
+test.each([
+  ['calculate mortgage', 'mortgage_calc', "Let's start with the property price"],
+  ['can I afford a home?', 'affordability_check', 'Yes, check affordability'],
+  ['what is a fixed rate?', 'general_question', 'This feature is coming soon'],
+  ['hello', 'unclear', 'Please choose an option below'],
+])('routes a typed welcome request: %s', async (message, intent, expected) => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+    ok: true, json: async () => ({ intent }),
+  } as Response)
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(createElement(MortgageAssistant)))
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(input, message)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const send = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Send')!
+    await act(async () => send.click())
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/classify-intent', expect.objectContaining({
+      body: JSON.stringify({ message }),
+    }))
+    expect(container.textContent).toContain(message)
+    expect(container.textContent).toContain(expected)
+    if (intent === 'unclear') {
+      expect(container.textContent).toContain('Calculate mortgage repayments')
+      expect(container.textContent).toContain('Check if I can afford a property')
+    }
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    fetchMock.mockRestore()
+  }
+})
+
+test('keeps the typed request and options when intent classification fails', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+    ok: false, json: async () => ({ error: 'Please try again or choose an option.' }),
+  } as Response)
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(createElement(MortgageAssistant)))
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(input, 'calculate mortgage')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const send = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Send')!
+    await act(async () => send.click())
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Please try again')
+    expect(input.value).toBe('calculate mortgage')
+    expect(container.textContent).toContain('Calculate mortgage repayments')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    fetchMock.mockRestore()
+  }
+})
+
 test('initial calculation links to affordability with its mortgage details', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const inputs = { price: 300000, deposit: 60000, termYears: 25, interestRate: 5 }

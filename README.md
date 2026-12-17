@@ -5,6 +5,7 @@ A conversational UK mortgage assistant built with Next.js 15's Pages Router, Rea
 ## Features
 
 - **Conversational input collection:** Chat-based wizard collects property price, deposit, mortgage term, and interest rate with smart validation and easy error correction
+- **Welcome intent selection:** Choose an option or type a request to start a repayment calculation, affordability check, or mortgage question. Typed figures are not yet carried into the selected journey.
 - **Scenario comparison:** Compare different mortgage scenarios side-by-side with monthly repayment changes, total interest differences, and detailed comparison tables
 - **Input validation:** Real-world constraints for property price (£50k-£2m), minimum deposit (10%), term (5-30 years), and interest rates (0.5-10%)
 - **Scenario suggestions:** Bot suggests pre-filled scenarios (e.g., "What if I increase deposit by £10k?" or "5% interest rate and 25 year term")

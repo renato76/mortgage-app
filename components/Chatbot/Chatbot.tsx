@@ -435,7 +435,50 @@ useEffect(() => {
     if (!messageToSend.trim()) return
 
     setInput('')
-    
+
+    if (ctaPrompt?.type === 'initial_intent_selection') {
+      requestInFlight.current = true
+      setLoading(true)
+      setError(null)
+      setErrorType(null)
+      setFailedMessages(null)
+      try {
+        const response = await fetch('/api/classify-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: messageToSend }),
+        })
+        const data: unknown = await response.json()
+        if (!response.ok) {
+          const message = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
+            ? data.error
+            : 'Unable to identify your request. Please try again or choose an option.'
+          throw new Error(message)
+        }
+        if (!data || typeof data !== 'object' || !('intent' in data) ||
+          typeof data.intent !== 'string' ||
+          !['mortgage_calc', 'affordability_check', 'general_question', 'unclear'].includes(data.intent)) {
+          throw new Error('Unable to identify your request. Please try again or choose an option.')
+        }
+        if (data.intent === 'unclear') {
+          setMessages(prev => [...prev,
+            { role: 'user', content: messageToSend },
+            { role: 'assistant', content: 'Please choose an option below, or tell me whether you want to calculate repayments, check affordability, or ask a mortgage question.' },
+          ])
+        } else {
+          handleCtaSelection(data.intent, messageToSend)
+        }
+      } catch (error) {
+        setInput(messageToSend)
+        setError(error instanceof Error ? error.message : 'Unable to identify your request. Please try again or choose an option.')
+        setErrorType('permanent')
+      } finally {
+        requestInFlight.current = false
+        setLoading(false)
+      }
+      return
+    }
+
     // Handle input collection stage
     if (inputStage === 'price' || inputStage === 'deposit' || inputStage === 'term' || inputStage === 'rate') {
       // Check for "go back", "change", "start over" commands
@@ -602,8 +645,10 @@ useEffect(() => {
     router.push(`/mortgage-affordability?${params.toString()}`)
   }
 
-  const handleCtaSelection = (value: string) => {
+  const handleCtaSelection = (value: string, userMessage?: string) => {
     if (!value || !ctaPrompt) return
+    setError(null)
+    setErrorType(null)
     
     // Handle initial intent selection (the three main options on welcome)
     if (ctaPrompt.type === 'initial_intent_selection') {
@@ -612,7 +657,7 @@ useEffect(() => {
       if (value === 'mortgage_calc') {
         setInputStage('price')
         setMessages(prev => [...prev, 
-          { role: 'user', content: 'I want to calculate mortgage repayments' },
+          { role: 'user', content: userMessage ?? 'I want to calculate mortgage repayments' },
           { role: 'assistant', content: 'Great! I\'ll help you calculate your mortgage. Let\'s start with the property price. How much are you looking to spend?' }
         ])
         return
@@ -620,7 +665,7 @@ useEffect(() => {
       
       if (value === 'affordability_check') {
         setMessages(prev => [...prev, 
-          { role: 'user', content: 'I want to check if I can afford a property' }
+          { role: 'user', content: userMessage ?? 'I want to check if I can afford a property' }
         ])
         setCtaPrompt({
           question: 'I\'ll help you assess what you can afford based on your income and expenses. This will take you to our Mortgage Affordability calculator where you can:',
@@ -643,7 +688,7 @@ useEffect(() => {
       
       if (value === 'general_question') {
         setMessages(prev => [...prev, 
-          { role: 'user', content: 'I have a question about mortgages' },
+          { role: 'user', content: userMessage ?? 'I have a question about mortgages' },
           { role: 'assistant', content: 'I\'d be happy to help! This feature is coming soon. For now, feel free to ask your question and I can help with calculation examples or you can visit our resources section.' }
         ])
         setCtaPrompt(null)
@@ -944,7 +989,7 @@ useEffect(() => {
           ref={sendButtonRef}
           onClick={() => sendMessage()}
           disabled={loading || !input.trim()}
-          className={`${styles.actionButton} !border-navy !bg-navy !text-center !font-bold !text-white enabled:hover:!border-[#27275f] enabled:hover:!bg-[#27275f] disabled:!border-[#d9d9e1] disabled:!bg-[#eeeef2] disabled:!text-[#5c5b6d] disabled:!opacity-100`}
+          className={`${styles.actionButton} !border-navy !bg-navy !text-center !font-bold !text-white enabled:hover:!border-[#27275f] enabled:hover:!bg-[#27275f] disabled:!border-[#d9d9e1] disabled:!bg-[#eeeef2] disabled:!text-[#5c5b6d] disabled:!opacity-100 max-[760px]:mt-2`}
         >
           {loading ? 'Sending...' : 'Send'}
         </button>
