@@ -10,7 +10,7 @@ A conversational UK mortgage assistant built with Next.js 15's Pages Router, Rea
 - **Scenario suggestions:** Bot suggests pre-filled scenarios (e.g., "What if I increase deposit by £10k?" or "5% interest rate and 25 year term")
 - **Mobile-first responsive design:** Fully responsive UI with stacked input/button layout across all screen sizes
 - **Modern chat interface:** Clean, minimalist chat bubbles inspired by contemporary messaging apps (no avatars)
-- **Affordability prompts:** Users can enter or edit mortgage details on the affordability page; comparison scenarios prefill those details
+- **Affordability prompts:** Users can enter or edit mortgage details on the affordability page; initial calculations and selected comparison scenarios prefill those details
 - **Easy corrections:** "Go Back" button allows users to change any previously entered value without restarting
 
 ## Run locally
@@ -115,5 +115,5 @@ styles/
 
 - Results are held in client state and not persisted; refreshing the page clears chat history
 - Chatbot requires a valid `OPENAI_API_KEY` in `.env.local`; missing or invalid keys cause graceful error messages
-- The affordability page accepts mortgage details directly or prefilled from a comparison, followed by income and expenses
+- The affordability page accepts mortgage details directly or prefilled from a calculation or comparison, followed by income and expenses
 - This is an informational calculator, not financial advice or a mortgage offer. Users should confirm figures with a qualified adviser or lender.

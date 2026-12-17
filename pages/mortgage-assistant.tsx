@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
 import Chatbot, {
   ChatbotMortgageResults,
   MortgageComparison,
@@ -124,6 +125,22 @@ const MortgageAssistant = () => {
                 </>}
                 {inputs && <dl className={styles.assumptions}><div><dt>Property price</dt><dd>{money(inputs.price)}</dd></div><div><dt>Deposit</dt><dd>{money(inputs.deposit)}</dd></div><div><dt>Annual rate</dt><dd>{inputs.interestRate}%</dd></div><div><dt>Term</dt><dd>{inputs.termYears} years</dd></div></dl>}
                 <p className={styles.disclaimer}>Assumes an unchanged rate over the full term. Excludes purchase taxes, fees and other buying costs.</p>
+                {inputs && (
+                  <Link
+                    className="inline-flex min-h-[44px] items-center justify-center rounded bg-[#00c99a] px-5 py-3 font-semibold text-navy no-underline transition-colors hover:bg-[#00b98d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]"
+                    href={{
+                      pathname: '/mortgage-affordability',
+                      query: {
+                        price: inputs.price,
+                        deposit: inputs.deposit,
+                        term: inputs.termYears,
+                        rate: inputs.interestRate,
+                      },
+                    }}
+                  >
+                    Check affordability →
+                  </Link>
+                )}
               </>
             ) : (
               <div className={styles.emptyResults}><h2>Your mortgage,<br />at a glance.</h2><div className={styles.emptyPayment}><p>Estimated monthly repayment</p><strong>&pound;&nbsp;&mdash;<span>/ month</span></strong></div><dl className={styles.breakdown}><div><dt>Mortgage borrowing</dt><dd>&mdash;</dd></div><div><dt>Total interest</dt><dd>&mdash;</dd></div><div><dt>Total mortgage repayments</dt><dd>&mdash;</dd></div></dl><div className={styles.emptyRule} /><p className={styles.disclaimer}>No assumptions. No figures until your scenario is calculated.</p></div>

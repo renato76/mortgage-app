@@ -592,6 +592,16 @@ useEffect(() => {
     await submitMessages([...messages, messageObj])
   }
 
+  const navigateToAffordability = (scenario: MortgageInputs) => {
+    const params = new URLSearchParams({
+      price: scenario.price.toString(),
+      deposit: scenario.deposit.toString(),
+      term: scenario.termYears.toString(),
+      rate: scenario.interestRate.toString(),
+    })
+    router.push(`/mortgage-affordability?${params.toString()}`)
+  }
+
   const handleCtaSelection = (value: string) => {
     if (!value || !ctaPrompt) return
     
@@ -785,14 +795,7 @@ useEffect(() => {
           ? comparisonContext.originalInputs 
           : comparisonContext.scenarioInputs
         
-        const params = new URLSearchParams({
-          price: scenario.price.toString(),
-          deposit: scenario.deposit.toString(),
-          term: scenario.termYears.toString(),
-          rate: scenario.interestRate.toString(),
-        })
-        
-        router.push(`/mortgage-affordability?${params.toString()}`)
+        navigateToAffordability(scenario)
       }
       return
     }
@@ -867,7 +870,9 @@ useEffect(() => {
                 <button
                   key={opt.value}
                   disabled={loading}
-                  className={`${styles.actionButton} ${
+                  className={ctaPrompt.type === 'initial_intent_selection'
+                    ? 'min-h-[44px] flex-[1_1_100%] rounded border border-[#bcb8cc] bg-[#f5f6f8] px-4 py-3 text-left text-navy transition-colors hover:border-teal hover:bg-[#e5faf3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]'
+                    : `${styles.actionButton} ${
                     opt.value === 'explore_affordability' ? styles.primaryCta : ''
                   } ${
                     opt.value === 'try_another_scenario' ? styles.secondaryCta : ''
@@ -876,10 +881,10 @@ useEffect(() => {
                   }`}
                   onClick={() => handleCtaSelection(opt.value)}
                 >
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontWeight: 500 }}>{opt.label}</div>
+                  <div className="text-left">
+                    <div className="font-medium">{opt.label}</div>
                     {opt.description && (
-                      <div style={{ fontSize: '0.85em', opacity: 0.8, marginTop: '4px' }}>
+                      <div className={`mt-1 text-[0.85em] ${ctaPrompt.type === 'initial_intent_selection' ? 'opacity-100' : 'opacity-80'}`}>
                         {opt.description}
                       </div>
                     )}
@@ -938,8 +943,8 @@ useEffect(() => {
         <button
           ref={sendButtonRef}
           onClick={() => sendMessage()}
-          disabled={loading}
-          className={styles.actionButton}
+          disabled={loading || !input.trim()}
+          className={`${styles.actionButton} !border-navy !bg-navy !text-center !font-bold !text-white enabled:hover:!border-[#27275f] enabled:hover:!bg-[#27275f] disabled:!border-[#d9d9e1] disabled:!bg-[#eeeef2] disabled:!text-[#5c5b6d] disabled:!opacity-100`}
         >
           {loading ? 'Sending...' : 'Send'}
         </button>
@@ -960,8 +965,7 @@ useEffect(() => {
               })
             }}
             disabled={loading}
-            className={styles.actionButton}
-            style={{ background: '#f0f1f5', color: '#555', border: '1px solid #ddd' }}
+            className="min-h-[44px] flex-[1_1_100%] rounded border border-[#ddd] bg-[#f0f1f5] px-4 py-3 text-left text-[13px] font-semibold leading-[1.4] text-[#555] transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54] focus-visible:shadow-[0_0_0_3px_rgba(0,107,84,0.1)] enabled:active:scale-[0.98]"
           >
             Go Back
           </button>
