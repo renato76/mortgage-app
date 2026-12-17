@@ -50,6 +50,7 @@ export interface MortgageComparison {
 interface ChatbotProps {
   setChatbotResults: (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => void
   setComparison: (comparison: MortgageComparison) => void
+  onConversationStarted: () => void
   initialInputs?: MortgageInputs | null
 }
 
@@ -65,7 +66,7 @@ interface CtaPrompt {
   options: CtaPromptOption[]
 }
 
-const Chatbot = ({ setChatbotResults, setComparison, initialInputs }: ChatbotProps) => {
+const Chatbot = ({ setChatbotResults, setComparison, onConversationStarted, initialInputs }: ChatbotProps) => {
   const router = useRouter()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
@@ -101,6 +102,12 @@ I can help you with:
 • Answer mortgage questions
 
 What would you like to do?`
+
+useEffect(() => {
+  if (messages.some((message) => message.role === 'user')) {
+    onConversationStarted()
+  }
+}, [messages, onConversationStarted])
 
 useEffect(() => {
   if (messages.length === 0) {
@@ -486,7 +493,7 @@ useEffect(() => {
       if (lowerInput.includes('back') || lowerInput.includes('change') || lowerInput.includes('start over') || lowerInput.includes('restart') || lowerInput === 'go back') {
         setMessages(prev => [...prev, 
           { role: 'user', content: messageToSend },
-          { role: 'assistant', content: 'What would you like to do?\n\n• Start over with new numbers\n• Change the property price\n• Change the deposit\n• Change the mortgage term\n• Change the interest rate' }
+          { role: 'assistant', content: 'Use Start again above to begin a new conversation.' }
         ])
         return
       }
@@ -750,46 +757,6 @@ useEffect(() => {
       return
     }
     
-    // Handle edit inputs menu
-    if (ctaPrompt.type === 'edit_inputs') {
-      if (value === 'restart') {
-        setCollectedInputs({})
-        setInputStage('price')
-        setCtaPrompt(null)
-        setMessages(prev => [...prev, 
-          { role: 'user', content: 'Start over' },
-          { role: 'assistant', content: 'Great! Let\'s start fresh.\n\nSo first of all, what\'s the property price?' }
-        ])
-        return
-      }
-      
-      const stageMap: Record<string, 'price' | 'deposit' | 'term' | 'rate'> = {
-        'change_price': 'price',
-        'change_deposit': 'deposit',
-        'change_term': 'term',
-        'change_rate': 'rate'
-      }
-      
-      const newStage = stageMap[value]
-      if (newStage) {
-        setInputStage(newStage)
-        setCtaPrompt(null)
-        
-        const prompts: Record<'price' | 'deposit' | 'term' | 'rate', string> = {
-          'price': 'What\'s the property price?',
-          'deposit': 'What\'s your deposit?',
-          'term': 'What\'s the mortgage term in years?',
-          'rate': 'What\'s the interest rate (annual %)?'
-        }
-        
-        setMessages(prev => [...prev, 
-          { role: 'user', content: `Change the ${newStage}` },
-          { role: 'assistant', content: prompts[newStage] }
-        ])
-      }
-      return
-    }
-    
     // Handle try another scenario - show comparison suggestions
     if (ctaPrompt.type === 'affordability_prompt' && value === 'try_another_scenario') {
       setInput('')
@@ -989,32 +956,10 @@ useEffect(() => {
           ref={sendButtonRef}
           onClick={() => sendMessage()}
           disabled={loading || !input.trim()}
-          className={`${styles.actionButton} !border-navy !bg-navy !text-center !font-bold !text-white enabled:hover:!border-[#27275f] enabled:hover:!bg-[#27275f] disabled:!border-[#d9d9e1] disabled:!bg-[#eeeef2] disabled:!text-[#5c5b6d] disabled:!opacity-100 max-[760px]:mt-2`}
+          className={`${styles.actionButton} mt-2 !border-[#00c99a] !bg-[#00c99a] !text-center !font-bold !text-navy enabled:hover:!border-[#00b98d] enabled:hover:!bg-[#00b98d] disabled:!opacity-100 max-[760px]:mt-3`}
         >
           {loading ? 'Sending...' : 'Send'}
         </button>
-        
-        {(inputStage === 'deposit' || inputStage === 'term' || inputStage === 'rate') && (
-          <button
-            onClick={() => {
-              setCtaPrompt({
-                question: '',
-                type: 'edit_inputs',
-                options: [
-                  { label: 'Start over with new numbers', value: 'restart' },
-                  { label: 'Change the property price', value: 'change_price' },
-                  { label: 'Change the deposit', value: 'change_deposit' },
-                  { label: 'Change the mortgage term', value: 'change_term' },
-                  { label: 'Change the interest rate', value: 'change_rate' }
-                ]
-              })
-            }}
-            disabled={loading}
-            className="min-h-[44px] flex-[1_1_100%] rounded border border-[#ddd] bg-[#f0f1f5] px-4 py-3 text-left text-[13px] font-semibold leading-[1.4] text-[#555] transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54] focus-visible:shadow-[0_0_0_3px_rgba(0,107,84,0.1)] enabled:active:scale-[0.98]"
-          >
-            Go Back
-          </button>
-        )}
       </div>
     </div>
   )

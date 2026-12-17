@@ -92,6 +92,45 @@ test('keeps the typed request and options when intent classification fails', asy
   }
 })
 
+test.each([
+  ['price', []],
+  ['deposit', ['300000']],
+  ['term', ['300000', '60000']],
+  ['rate', ['300000', '60000', '25']],
+])('does not show the removed Go Back button at the %s step', async (_stage, values) => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(createElement(MortgageAssistant)))
+    const calculate = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Calculate mortgage repayments'))!
+    await act(async () => calculate.click())
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    for (const value of values) {
+      await act(async () => {
+        setter.call(input, value)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      const send = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Send')!
+      await act(async () => send.click())
+    }
+    expect(Array.from(container.querySelectorAll('button')).some((button) => button.textContent === 'Go Back')).toBe(false)
+    expect(container.textContent).not.toContain('Change the interest rate')
+    const reset = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Start again'))!
+    await act(async () => reset.click())
+    expect(container.textContent).toContain('Calculate mortgage repayments')
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!.value).toBe('')
+    expect(container.textContent).not.toContain("Now, what's your deposit?")
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+  }
+})
+
 test('initial calculation links to affordability with its mortgage details', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const inputs = { price: 300000, deposit: 60000, termYears: 25, interestRate: 5 }
@@ -138,6 +177,56 @@ test('initial calculation links to affordability with its mortgage details', asy
     })
     expect(Array.from(container.querySelectorAll('button'))
       .some((element) => element.textContent === 'Check affordability')).toBe(false)
+    const reset = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Start again'))!
+    await act(async () => reset.click())
+    expect(container.querySelector('[aria-label="Mortgage results"]')).toBeNull()
+    expect(container.textContent).toContain('Calculate mortgage repayments')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    fetchMock.mockRestore()
+  }
+})
+
+test('starting again ignores an outstanding calculation response', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  let resolveResponse!: (response: Response) => void
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    new Promise<Response>((resolve) => { resolveResponse = resolve })
+  )
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(createElement(MortgageAssistant)))
+    const calculate = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Calculate mortgage repayments'))!
+    await act(async () => calculate.click())
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    for (const value of ['300000', '60000', '25', '5']) {
+      await act(async () => {
+        setter.call(input, value)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      const send = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Send')!
+      await act(async () => send.click())
+    }
+
+    const reset = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Start again'))!
+    await act(async () => reset.click())
+    await act(async () => resolveResponse({
+      ok: true,
+      json: async () => ({
+        state: 'complete',
+        originalInputs: { price: 300000, deposit: 60000, termYears: 25, interestRate: 5 },
+        mortgageResults: { monthlyPayment: 1403, capitalPaid: 240000, interestPaid: 180000, totalCost: 420000 },
+      }),
+    } as Response))
+
+    expect(container.querySelector('[aria-label="Mortgage results"]')).toBeNull()
+    expect(container.textContent).toContain('Calculate mortgage repayments')
   } finally {
     act(() => root.unmount())
     container.remove()

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import Chatbot, {
@@ -35,8 +35,11 @@ const MortgageAssistant = () => {
   const [resultsView, setResultsView] = useState<'estimate' | 'compare'>('estimate')
   const [inputs, setInputs] = useState<MortgageInputs | null>(null)
   const [resetKey, setResetKey] = useState(0)
+  const [conversationStarted, setConversationStarted] = useState(false)
+  const currentResetKey = useRef(0)
 
   const handleCalculation = (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => {
+    if (resetKey !== currentResetKey.current) return
     setChatbotResults(results)
     setComparison(null)
     setResultsView('estimate')
@@ -44,15 +47,19 @@ const MortgageAssistant = () => {
   }
 
   const handleComparison = (nextComparison: MortgageComparison) => {
+    if (resetKey !== currentResetKey.current) return
     setComparison(nextComparison)
     setResultsView('compare')
   }
 
   const handleReset = () => {
+    currentResetKey.current += 1
     setChatbotResults(null)
     setComparison(null)
+    setInputs(null)
+    setConversationStarted(false)
     setResultsView('estimate')
-    setResetKey(k => k + 1)
+    setResetKey(currentResetKey.current)
   }
 
   return (
@@ -65,10 +72,13 @@ const MortgageAssistant = () => {
         </div>
       </header>
       <main className={styles.main}>
-        <div className={styles.pageHeading}><div><h1>A clearer view of your mortgage.</h1></div></div>
+        <div className={styles.pageHeading}><div>
+          {conversationStarted && <button type="button" onClick={handleReset} className="mb-4 text-sm font-semibold text-[#006b54] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]">← Start again</button>}
+          <h1>A clearer view of your mortgage.</h1>
+        </div></div>
         <div className={styles.workspace}>
           <section id="conversation" className={styles.conversationSection} aria-label="Mortgage conversation">
-            <Chatbot key={resetKey} setChatbotResults={handleCalculation} setComparison={handleComparison} />
+            <Chatbot key={resetKey} setChatbotResults={handleCalculation} setComparison={handleComparison} onConversationStarted={() => setConversationStarted(true)} />
           </section>
           {(chatbotResults || comparison) && (
             <aside id="mortgage-results" className={styles.results} aria-label="Mortgage results" aria-live="polite">

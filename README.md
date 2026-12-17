@@ -12,7 +12,6 @@ A conversational UK mortgage assistant built with Next.js 15's Pages Router, Rea
 - **Mobile-first responsive design:** Fully responsive UI with stacked input/button layout across all screen sizes
 - **Modern chat interface:** Clean, minimalist chat bubbles inspired by contemporary messaging apps (no avatars)
 - **Affordability prompts:** Users can enter or edit mortgage details on the affordability page; initial calculations and selected comparison scenarios prefill those details
-- **Easy corrections:** "Go Back" button allows users to change any previously entered value without restarting
 
 ## Run locally
 
@@ -67,7 +66,7 @@ The repayment calculation assumes a fixed annual interest rate and regular month
 1. The chat component (`Chatbot.tsx`) manages conversation state in React, including inputStage tracking for the multi-phase input collection
 2. During input collection (price → deposit → term → rate), the component validates locally with sensible business rules
 3. Smart input parser handles natural phrases like "deposit 90k" or "price 450000" without requiring exact keywords
-4. "Go Back" button lets users change any previous input by showing an edit menu (CTA type: `edit_inputs`)
+4. "Start again" clears the conversation and results
 5. Once all 4 values are collected, the chat posts them to `POST /api/chatbot` along with conversation history
 6. The API route sends the request to OpenAI using the `gpt-3.5-turbo` model and provides `calculateMortgagePayment` and `compareMortgageScenario` function tools
 7. When the assistant uses a tool, the API performs the calculation server-side and returns results
