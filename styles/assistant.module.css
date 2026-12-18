@@ -121,9 +121,9 @@
 .highlightFavorable td:last-child { background: #d0eae4; }
 .highlightUnfavorable th, .highlightUnfavorable td { background: white; font-size: 13px; font-weight: 700; }
 .highlightUnfavorable td:last-child { background: #eeeeee; }
-.chatbot { padding: 18px; background: white; color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); border-radius: 8px; }
+.chatbot { padding: 14px 18px 18px; background: white; color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); border-radius: 8px; }
 .chatbotHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
-.chatbotTitle { font-size: 16px; font-weight: 650; margin: 0 0 12px 0; }
+.chatbotTitle { font-size: 16px; font-weight: 650; margin: 0 0 8px 0; }
 .resetButton { font-size: 12px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px; background: #f0f1f5; color: var(--ink); cursor: pointer; transition: all 0.15s ease-in-out; white-space: nowrap; }
 .resetButton:hover { background: #e5e7f0; border-color: #c5c9d5; }
 .resetButton:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }

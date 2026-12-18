@@ -101,9 +101,7 @@ const Chatbot = ({ setChatbotResults, setComparison, onConversationStarted, show
 I can help you with:
 • Calculate mortgage repayments
 • Check if you can afford a property
-• Answer mortgage questions
-
-What would you like to do?`
+• Answer mortgage questions`
 
 useEffect(() => {
   if (messages.some((message) => message.role === 'user')) {
@@ -170,9 +168,9 @@ useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialInputs?.price, initialInputs?.deposit, initialInputs?.interestRate, initialInputs?.termYears, ctaPrompt])
 
-  // Auto-scroll chat log to bottom when messages or CTA changes
+  // Keep the welcome message visible until the user starts a conversation.
   useEffect(() => {
-    if (chatLogRef.current) {
+    if (chatLogRef.current && messages.some((message) => message.role === 'user')) {
       chatLogRef.current.scrollTop = chatLogRef.current.scrollHeight
     }
   }, [messages, ctaPrompt])

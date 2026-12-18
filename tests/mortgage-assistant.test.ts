@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals'
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -11,6 +11,14 @@ jest.mock('next/router', () => ({
 
 const MortgageAssistant = require('../pages/mortgage-assistant').default as typeof import('../pages/mortgage-assistant').default
 
+beforeEach(() => {
+  jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+})
+
 test('assistant shows the conversation without results or calculator fields initially', () => {
   const html = renderToStaticMarkup(createElement(MortgageAssistant))
 
@@ -19,6 +27,28 @@ test('assistant shows the conversation without results or calculator fields init
   expect(html).not.toContain('Mortgage results')
   expect(html).not.toContain('name="price"')
   expect(html).not.toContain('Homewise')
+})
+
+test('starts at the welcome message and scrolls the chat only after interaction', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const chatScroll = jest.spyOn(HTMLElement.prototype, 'scrollTop', 'set')
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(createElement(MortgageAssistant)))
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+    expect(chatScroll).not.toHaveBeenCalled()
+    const calculate = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Calculate mortgage repayments'))!
+    await act(async () => calculate.click())
+    expect(chatScroll).toHaveBeenCalled()
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    chatScroll.mockRestore()
+  }
 })
 
 test.each([

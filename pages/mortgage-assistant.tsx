@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import Chatbot, {
@@ -37,6 +37,10 @@ const MortgageAssistant = () => {
   const [resetKey, setResetKey] = useState(0)
   const [conversationStarted, setConversationStarted] = useState(false)
   const currentResetKey = useRef(0)
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [])
 
   const handleCalculation = (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => {
     if (resetKey !== currentResetKey.current) return
