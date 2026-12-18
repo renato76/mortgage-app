@@ -51,6 +51,8 @@ interface ChatbotProps {
   setChatbotResults: (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => void
   setComparison: (comparison: MortgageComparison) => void
   onConversationStarted: () => void
+  showStartAgain: boolean
+  onStartAgain: () => void
   initialInputs?: MortgageInputs | null
 }
 
@@ -66,7 +68,7 @@ interface CtaPrompt {
   options: CtaPromptOption[]
 }
 
-const Chatbot = ({ setChatbotResults, setComparison, onConversationStarted, initialInputs }: ChatbotProps) => {
+const Chatbot = ({ setChatbotResults, setComparison, onConversationStarted, showStartAgain, onStartAgain, initialInputs }: ChatbotProps) => {
   const router = useRouter()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
@@ -493,7 +495,7 @@ useEffect(() => {
       if (lowerInput.includes('back') || lowerInput.includes('change') || lowerInput.includes('start over') || lowerInput.includes('restart') || lowerInput === 'go back') {
         setMessages(prev => [...prev, 
           { role: 'user', content: messageToSend },
-          { role: 'assistant', content: 'Use Start again above to begin a new conversation.' }
+          { role: 'assistant', content: 'Use Start again below to begin a new conversation.' }
         ])
         return
       }
@@ -960,6 +962,15 @@ useEffect(() => {
         >
           {loading ? 'Sending...' : 'Send'}
         </button>
+        {showStartAgain && (
+          <button
+            type="button"
+            onClick={onStartAgain}
+            className="min-h-[44px] text-sm font-semibold text-[#006b54] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]"
+          >
+            Start again
+          </button>
+        )}
       </div>
     </div>
   )

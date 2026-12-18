@@ -109,6 +109,8 @@ test.each([
       .find((button) => button.textContent?.includes('Calculate mortgage repayments'))!
     await act(async () => calculate.click())
     const input = container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!
+    const sendButton = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Send')!
+    expect(sendButton.nextElementSibling?.textContent).toBe('Start again')
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     for (const value of values) {
       await act(async () => {
