@@ -137,7 +137,7 @@ export async function retrieveDocuments(
     })
 
     if (error) {
-      console.error('Retrieval error:', error)
+      console.error('Retrieval RPC error:', error)
       throw new Error(`Failed to retrieve documents: ${error.message}`)
     }
 
@@ -179,7 +179,11 @@ export async function deleteAllDocuments(): Promise<void> {
   try {
     const supabase = getSupabaseServiceClient()
 
-    const { error } = await supabase.from('documents').delete().neq('id', '')
+    // Delete all documents by filtering on a timestamp that matches everything
+    const { error } = await supabase
+      .from('documents')
+      .delete()
+      .gte('created_at', '1900-01-01')
 
     if (error) {
       throw new Error(`Failed to delete documents: ${error.message}`)

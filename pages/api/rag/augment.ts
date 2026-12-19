@@ -79,13 +79,13 @@ export default async function handler(
         'Based on the following mortgage guidance documents:\n\n' +
         ragMetadata.results
           .map(
-            (doc: any, idx: number) =>
+            (doc, idx: number) =>
               `[${idx + 1}] "${doc.title}" (${doc.source}${doc.pageNumber ? `, page ${doc.pageNumber}` : ''})\n${doc.content}`
           )
           .join('\n\n---\n\n')
 
       // Extract unique sources for citations
-      ragMetadata.results.forEach((doc: any) => {
+      ragMetadata.results.forEach((doc) => {
         if (!citations.find((c) => c.title === doc.title)) {
           citations.push({
             source: doc.source,
