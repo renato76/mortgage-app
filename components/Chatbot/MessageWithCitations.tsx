@@ -1,5 +1,4 @@
 import React from 'react'
-import styles from '@/styles/assistant.module.css'
 
 export interface Citation {
   id: string
@@ -12,7 +11,6 @@ export interface Citation {
 interface MessageWithCitationsProps {
   content: string
   citations?: Citation[]
-  ragUsed?: boolean
 }
 
 /**
@@ -22,7 +20,6 @@ interface MessageWithCitationsProps {
 export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
   content,
   citations = [],
-  ragUsed = false,
 }) => {
   if (citations.length === 0) {
     return <div>{content}</div>
@@ -82,7 +79,7 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
         <div className="mt-6 pt-4 border-t border-gray-200">
           <h3 className="text-sm font-semibold text-navy mb-3">Sources</h3>
           <ul className="space-y-2">
-            {citations.map((citation, index) => (
+            {citations.map((citation) => (
               <li
                 key={citation.id}
                 id={`cite-${citation.id}`}
