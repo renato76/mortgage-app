@@ -864,7 +864,6 @@ useEffect(() => {
                     <MessageWithCitations
                       content={msg.content}
                       citations={msg.citations}
-                      ragUsed={msg.ragUsed}
                     />
                   ) : (
                     msg.content

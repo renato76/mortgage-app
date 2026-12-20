@@ -63,7 +63,6 @@ export default async function handler(
               id: document.id,
               source: document.source,
               title: document.title,
-              pageNumber: document.pageNumber,
               url: document.url,
               category: document.category,
             },
