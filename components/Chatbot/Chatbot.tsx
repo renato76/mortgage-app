@@ -709,7 +709,7 @@ useEffect(() => {
       if (value === 'general_question') {
         setMessages(prev => [...prev, 
           { role: 'user', content: userMessage ?? 'I have a question about mortgages' },
-          { role: 'assistant', content: 'I\'d be happy to help! This feature is coming soon. For now, feel free to ask your question and I can help with calculation examples or you can visit our resources section.' }
+          { role: 'assistant', content: 'I\'m here to help! Ask me any mortgage questions and I\'ll provide guidance based on our resources.' }
         ])
         setCtaPrompt(null)
         return

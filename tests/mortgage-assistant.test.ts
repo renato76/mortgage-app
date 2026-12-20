@@ -54,7 +54,7 @@ test('starts at the welcome message and scrolls the chat only after interaction'
 test.each([
   ['calculate mortgage', 'mortgage_calc', "Let's start with the property price"],
   ['can I afford a home?', 'affordability_check', 'Yes, check affordability'],
-  ['what is a fixed rate?', 'general_question', 'This feature is coming soon'],
+  ['what is a fixed rate?', 'general_question', "I'm here to help! Ask me any mortgage questions"],
   ['hello', 'unclear', 'Please choose an option below'],
 ])('routes a typed welcome request: %s', async (message, intent, expected) => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })

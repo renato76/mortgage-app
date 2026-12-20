@@ -21,12 +21,42 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
   content,
   citations = [],
 }) => {
-  if (citations.length === 0) {
+  // Deduplicate citations by URL to avoid showing same source multiple times
+  const uniqueCitations = citations.reduce((acc: Citation[], citation) => {
+    const exists = acc.some((c) => c.url && c.url === citation.url)
+    if (!exists) {
+      return [...acc, citation]
+    }
+    return acc
+  }, [])
+
+  if (uniqueCitations.length === 0) {
     return <div>{content}</div>
   }
 
+  // Create a mapping of original citation IDs to deduplicated IDs
+  const citationMap = new Map<string, string>()
+  citations.forEach((citation, index) => {
+    const originalId = String(index + 1)
+    const matchingUnique = uniqueCitations.find(
+      (u) => u.url === citation.url && u.url
+    )
+    if (matchingUnique) {
+      citationMap.set(originalId, matchingUnique.id)
+    }
+  })
+
+  // Replace all original citation markers with deduplicated ones
+  let updatedContent = content
+  citationMap.forEach((newId, oldId) => {
+    updatedContent = updatedContent.replace(new RegExp(`\\[${oldId}\\]`, 'g'), `[${newId}]`)
+  })
+
+  // Remove consecutive duplicate citation markers (e.g., [1][1] → [1])
+  updatedContent = updatedContent.replace(/\[(\d+)\](?:\[\1\])+/g, '[$1]')
+
   // Check if content has citation markers
-  const hasCitationMarkers = /\[\d+\]/.test(content)
+  const hasCitationMarkers = /\[\d+\]/.test(updatedContent)
 
   // Parse content to find citation markers [1], [2], etc. and make them clickable
   const renderMessageWithLinks = () => {
@@ -36,14 +66,14 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
     let lastIndex = 0
     let match
 
-    while ((match = regex.exec(content)) !== null) {
+    while ((match = regex.exec(updatedContent)) !== null) {
       const citationNum = match[1]
       const citationIndex = parseInt(citationNum) - 1
-      const citation = citations[citationIndex]
+      const citation = uniqueCitations[citationIndex]
 
       // Add text before citation
       if (match.index > lastIndex) {
-        parts.push(content.substring(lastIndex, match.index))
+        parts.push(updatedContent.substring(lastIndex, match.index))
       }
 
       // Add clickable citation link
@@ -62,8 +92,8 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
     }
 
     // Add remaining text
-    if (lastIndex < content.length) {
-      parts.push(content.substring(lastIndex))
+    if (lastIndex < updatedContent.length) {
+      parts.push(updatedContent.substring(lastIndex))
     }
 
     return parts
@@ -72,14 +102,14 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
   return (
     <div>
       {/* Message content with clickable citations */}
-      <div className="mb-4">{hasCitationMarkers ? renderMessageWithLinks() : content}</div>
+      <div className="mb-4">{hasCitationMarkers ? renderMessageWithLinks() : updatedContent}</div>
 
       {/* Sources section */}
-      {citations.length > 0 && (
+      {uniqueCitations.length > 0 && (
         <div className="mt-6 pt-4 border-t border-gray-200">
           <h3 className="text-sm font-semibold text-navy mb-3">Sources</h3>
           <ul className="space-y-2">
-            {citations.map((citation) => (
+            {uniqueCitations.map((citation) => (
               <li
                 key={citation.id}
                 id={`cite-${citation.id}`}
