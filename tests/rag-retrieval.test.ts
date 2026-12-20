@@ -21,25 +21,25 @@ describe('RAG System', () => {
       })
     })
 
-    it('should include self-employed guidance', () => {
-      const selfEmployedDoc = allDocuments.find((d) =>
-        d.title.toLowerCase().includes('self-employed')
+    it('should include first-time buyer guidance', () => {
+      const firstTimeBuyerDoc = allDocuments.find((d) =>
+        d.title.toLowerCase().includes('first-time')
       )
-      expect(selfEmployedDoc).toBeDefined()
+      expect(firstTimeBuyerDoc).toBeDefined()
     })
 
-    it('should include affordability rules', () => {
-      const affordabilityDoc = allDocuments.find((d) =>
-        d.title.toLowerCase().includes('affordability')
+    it('should include mortgage application guidance', () => {
+      const mortgageAppDoc = allDocuments.find((d) =>
+        d.title.toLowerCase().includes('apply')
       )
-      expect(affordabilityDoc).toBeDefined()
+      expect(mortgageAppDoc).toBeDefined()
     })
 
-    it('should include deposit guidance', () => {
-      const depositDoc = allDocuments.find((d) =>
-        d.title.toLowerCase().includes('deposit')
+    it('should include remortgaging guidance', () => {
+      const remortgagingDoc = allDocuments.find((d) =>
+        d.title.toLowerCase().includes('remortgag')
       )
-      expect(depositDoc).toBeDefined()
+      expect(remortgagingDoc).toBeDefined()
     })
   })
 

@@ -1,9 +1,12 @@
 // Load environment variables for tests
+const suppressDotenvError = console.error
+console.error = () => {} // Suppress dotenv logging
 try {
   require('dotenv').config({ path: '.env.local' })
 } catch (e) {
   // dotenv not available, that's ok
 }
+console.error = suppressDotenvError
 
 // Ensure OPENAI_API_KEY is set for tests
 if (!process.env.OPENAI_API_KEY) {
