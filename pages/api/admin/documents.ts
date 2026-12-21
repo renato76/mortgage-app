@@ -64,8 +64,18 @@ async function handleGet(res: NextApiResponse<AdminDocumentsResponse>) {
     }
 
     // Deduplicate by document_id - keep only the first chunk of each document
-    const docMap = new Map<string, any>()
-    data?.forEach((doc: any) => {
+    interface DocumentRow {
+      id: string
+      title: string
+      source: string
+      category: string
+      url: string
+      created_at: string
+      document_id: string
+    }
+    
+    const docMap = new Map<string, DocumentRow>()
+    data?.forEach((doc: DocumentRow) => {
       if (!docMap.has(doc.document_id)) {
         docMap.set(doc.document_id, doc)
       }
@@ -75,7 +85,7 @@ async function handleGet(res: NextApiResponse<AdminDocumentsResponse>) {
 
     // Count chunks per document
     const docsWithChunks = await Promise.all(
-      uniqueDocs.map(async (doc: any) => {
+      uniqueDocs.map(async (doc: DocumentRow) => {
         const { count } = await supabase
           .from('documents')
           .select('*', { count: 'exact', head: true })

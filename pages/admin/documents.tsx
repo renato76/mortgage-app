@@ -24,6 +24,7 @@ export default function AdminDocumentsPage() {
     if (isAuthenticated && token) {
       loadDocuments()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, token])
 
   async function handleTokenSubmit(e: React.FormEvent) {

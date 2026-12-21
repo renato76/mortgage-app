@@ -136,7 +136,7 @@ export default function DocumentUploadForm({
               disabled={loading}
             />
             <p className="text-xs text-gray-500 mt-1">
-              Paste a URL to any webpage. We'll extract the content automatically.
+              Paste a URL to any webpage. We&apos;ll extract the content automatically.
             </p>
           </div>
         ) : (
@@ -204,7 +204,7 @@ export default function DocumentUploadForm({
       <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
         <p className="font-semibold mb-2">How it works:</p>
         <ul className="space-y-1 list-disc list-inside text-xs">
-          <li>Fetch from URL: We'll download and extract text automatically</li>
+          <li>Fetch from URL: We&apos;ll download and extract text automatically</li>
           <li>Paste Content: Copy/paste text from any website</li>
           <li>Split into chunks and generate embeddings</li>
           <li>Automatically indexed for RAG search</li>
