@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import styles from '@/styles/assistant.module.css'
+import { MessageWithCitations, Citation } from './MessageWithCitations'
 
 export interface MortgageInputs {
   price: number
@@ -15,6 +16,8 @@ interface ChatMessage {
   originalInputs?: MortgageInputs
   scenarioInputs?: MortgageInputs
   showResultsLink?: boolean
+  citations?: Citation[]
+  ragUsed?: boolean
 }
 
 export interface ChatbotMortgageResults {
@@ -334,9 +337,19 @@ useEffect(() => {
       }
 
       if (data.message) {
+        const newMessage: ChatMessage = {
+          role: 'assistant',
+          content: data.message,
+        }
+        
+        if (data.citations) {
+          newMessage.citations = data.citations
+          newMessage.ragUsed = true
+        }
+        
         setMessages([
           ...newMessages,
-          { role: 'assistant', content: data.message },
+          newMessage,
         ])
       }
       if (data.mortgageResults && data.state === 'complete') {
@@ -696,7 +709,7 @@ useEffect(() => {
       if (value === 'general_question') {
         setMessages(prev => [...prev, 
           { role: 'user', content: userMessage ?? 'I have a question about mortgages' },
-          { role: 'assistant', content: 'I\'d be happy to help! This feature is coming soon. For now, feel free to ask your question and I can help with calculation examples or you can visit our resources section.' }
+          { role: 'assistant', content: 'I\'m here to help! Ask me any mortgage questions and I\'ll provide guidance based on our resources.' }
         ])
         setCtaPrompt(null)
         return
@@ -847,7 +860,14 @@ useEffect(() => {
               </div>
               <div>
                 <div className={styles.messageBubble}>
-                  {msg.content}
+                  {msg.role === 'assistant' && msg.citations && msg.citations.length > 0 ? (
+                    <MessageWithCitations
+                      content={msg.content}
+                      citations={msg.citations}
+                    />
+                  ) : (
+                    msg.content
+                  )}
                 </div>
                 {msg.role === 'assistant' && (msg.content.includes("I've calculated your mortgage details") || msg.showResultsLink) && (
                   <a

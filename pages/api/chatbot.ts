@@ -4,6 +4,10 @@ import {
   calculateMortgageDetails,
   MortgageValidationError,
 } from '../../utils/calculateMortgageDetails'
+import {
+  augmentQuestionWithRAG,
+  generateCitedAnswer,
+} from '../../utils/rag/augmentAnswer'
 
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini'
 const compactPounds = (value: number) => new Intl.NumberFormat('en-GB', {
@@ -265,13 +269,28 @@ export default async function handler(
       tools,
       tool_choice: forceComparisonTool
         ? { type: 'function', function: { name: 'compareMortgageScenarios' } }
-        : 'auto',
+        : 'required',
       parallel_tool_calls: false,
     })
 
     const assistantMessage = completion.choices[0]?.message
     const toolCalls = assistantMessage?.tool_calls
+    
+    console.error('DEBUG: Completion response', {
+      model: OPENAI_MODEL,
+      toolCallsLength: toolCalls?.length,
+      toolCallType: toolCalls?.[0]?.type,
+      assistantMessage: assistantMessage?.content,
+      assistantHasToolCalls: !!toolCalls,
+      finishReason: completion.choices[0]?.finish_reason,
+    })
+    
     if (!toolCalls || toolCalls.length !== 1 || toolCalls[0].type !== 'function') {
+      console.error('DEBUG: No tool calls or wrong format', {
+        toolCallsLength: toolCalls?.length,
+        toolCallType: toolCalls?.[0]?.type,
+        assistantMessage: assistantMessage?.content,
+      })
       return res.status(502).json({ error: 'The assistant did not select one supported mortgage action. Please try again.' })
     }
 
@@ -309,7 +328,35 @@ export default async function handler(
         if (typeof args.answer !== 'string' || !args.answer.trim()) {
           return res.status(502).json({ error: 'The assistant could not answer your question. Please try again.' })
         }
-        return res.status(200).json({ state: 'collecting', message: args.answer })
+
+        // NEW: Augment answer with RAG context
+        const userQuestion = latestUserMessage.content
+        const augmented = await augmentQuestionWithRAG(userQuestion, 0.5)
+
+        // If RAG found relevant documents, regenerate answer with citations
+        if (augmented.relevantResults && augmented.contextText) {
+          try {
+            const citedAnswer = await generateCitedAnswer(userQuestion, augmented.contextText)
+            return res.status(200).json({
+              state: 'collecting',
+              message: citedAnswer,
+              citations: augmented.citations,
+              ragUsed: true,
+            })
+          } catch (ragError) {
+            console.error('RAG answer generation failed:', ragError)
+            // Fallback: return original answer without citations
+            return res.status(200).json({ state: 'collecting', message: args.answer })
+          }
+        }
+
+        // No RAG results - return original answer
+        return res.status(200).json({
+          state: 'collecting',
+          message: args.answer,
+          citations: [],
+          ragUsed: false,
+        })
       }
 
       if (args.answer !== null) {

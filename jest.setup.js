@@ -1,3 +1,29 @@
+// Load environment variables for tests
+const suppressDotenvError = console.error
+console.error = () => {} // Suppress dotenv logging
+try {
+  require('dotenv').config({ path: '.env.local' })
+} catch (e) {
+  // dotenv not available, that's ok
+}
+console.error = suppressDotenvError
+
+// Ensure OPENAI_API_KEY is set for tests
+if (!process.env.OPENAI_API_KEY) {
+  // Try reading from .env.local manually if dotenv failed
+  const fs = require('fs')
+  const path = require('path')
+  try {
+    const envFile = fs.readFileSync(path.join(process.cwd(), '.env.local'), 'utf-8')
+    const match = envFile.match(/OPENAI_API_KEY=(.+)/)
+    if (match) {
+      process.env.OPENAI_API_KEY = match[1].trim()
+    }
+  } catch (e) {
+    // Ignore if file doesn't exist
+  }
+}
+
 // Jest setup file for Next.js 15 compatibility
 // Polyfill global objects that Next.js uses
 
