@@ -11,6 +11,7 @@ export interface Citation {
 interface MessageWithCitationsProps {
   content: string
   citations?: Citation[]
+  messageId?: string
 }
 
 /**
@@ -20,6 +21,7 @@ interface MessageWithCitationsProps {
 export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
   content,
   citations = [],
+  messageId = 'msg',
 }) => {
   // Deduplicate citations by URL to avoid showing same source multiple times
   const uniqueCitations = citations.reduce((acc: Citation[], citation) => {
@@ -34,15 +36,16 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
     return <div>{content}</div>
   }
 
-  // Create a mapping of original citation IDs to deduplicated IDs
+  // Create a mapping of original citation indices to deduplicated indices
   const citationMap = new Map<string, string>()
   citations.forEach((citation, index) => {
     const originalId = String(index + 1)
-    const matchingUnique = uniqueCitations.find(
+    // Find which unique citation this maps to
+    const uniqueIndex = uniqueCitations.findIndex(
       (u) => u.url === citation.url && u.url
     )
-    if (matchingUnique) {
-      citationMap.set(originalId, matchingUnique.id)
+    if (uniqueIndex !== -1) {
+      citationMap.set(originalId, String(uniqueIndex + 1))
     }
   })
 
@@ -78,14 +81,17 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
 
       // Add clickable citation link
       parts.push(
-        <a
-          key={`cite-link-${citationNum}`}
-          href={`#cite-${citationNum}`}
-          className="inline-block font-semibold text-teal underline underline-offset-2 hover:text-teal-dark transition-colors"
+        <button
+          key={`cite-link-${messageId}-${citationNum}`}
+          onClick={(e) => {
+            e.preventDefault()
+            document.getElementById(`cite-${messageId}-${citationNum}`)?.scrollIntoView({ behavior: 'smooth' })
+          }}
+          className="inline-block font-semibold text-teal underline underline-offset-2 hover:text-teal-dark transition-colors bg-none border-none cursor-pointer p-0"
           aria-label={`Citation ${citationNum}: ${citation?.title || 'Source'}`}
         >
           [{citationNum}]
-        </a>
+        </button>
       )
 
       lastIndex = match.index + match[0].length
@@ -109,13 +115,13 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
         <div className="mt-6 pt-4 border-t border-gray-200">
           <h3 className="text-sm font-semibold text-navy mb-3">Sources</h3>
           <ul className="space-y-2">
-            {uniqueCitations.map((citation) => (
+            {uniqueCitations.map((citation, index) => (
               <li
                 key={citation.id}
-                id={`cite-${citation.id}`}
+                id={`cite-${messageId}-${index + 1}`}
                 className="text-sm text-gray-700"
               >
-                <span className="font-semibold text-teal">[{citation.id}]</span>
+                <span className="font-semibold text-teal">[{index + 1}]</span>
                 {' '}
                 {citation.url ? (
                   <a
@@ -128,12 +134,8 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
                     {citation.title}
                   </a>
                 ) : (
-                  <span>{citation.title}</span>
+                  <span className="text-teal">{citation.title}</span>
                 )}
-                <span className="text-gray-500">
-                  {' '} — {citation.source}
-                  {citation.pageNumber && `, page ${citation.pageNumber}`}
-                </span>
               </li>
             ))}
           </ul>

@@ -864,6 +864,7 @@ useEffect(() => {
                     <MessageWithCitations
                       content={msg.content}
                       citations={msg.citations}
+                      messageId={`msg-${idx}`}
                     />
                   ) : (
                     msg.content

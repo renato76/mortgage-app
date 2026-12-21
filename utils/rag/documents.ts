@@ -11,6 +11,8 @@ export interface Document {
   category: string
   lastUpdated?: string
   dateIngested: string
+  documentType?: 'consumer-guide' | 'regulation' | 'legislation'
+  jurisdiction?: 'UK' | 'England' | 'Wales' | 'Scotland' | 'NI'
 }
 
 export const documents: Document[] = [

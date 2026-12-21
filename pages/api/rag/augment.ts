@@ -104,17 +104,20 @@ export default async function handler(
     // Generate answer with citations using LLM
     const systemPrompt = `You are a helpful mortgage assistant. Answer questions about UK mortgages accurately and helpfully.
 
-When answering questions, cite your sources by including the source document name and page number in square brackets.
-For example: "Yes, you can get a mortgage as a self-employed person [Self-Employed Mortgage Guidance, page 3]."
+When answering questions, cite your sources using numeric citations in square brackets.
+For example: "Yes, you can get a mortgage as a self-employed person [1]."
 
-Always be specific about which guidance document your answer comes from.
+The numbered sources are:
+${ragMetadata.results.map((doc, idx) => `[${idx + 1}] "${doc.title}"`).join('\n')}
+
+Only reference sources that are actually used in your answer.
 If you don't have information from the provided documents, say so explicitly.
 
 ${context ? `Context from mortgage guidance documents:\n\n${context}` : ''}`
 
     const userMessage = `Question: ${query}
 
-Please provide a helpful answer to this mortgage question. Include references to the source documents where applicable.`
+Please provide a helpful answer to this mortgage question. Use numeric citations [1], [2], etc. for sources you reference.`
 
     const response = await openai.chat.completions.create({
       model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
@@ -134,10 +137,21 @@ Please provide a helpful answer to this mortgage question. Include references to
 
     const answer = response.choices[0].message.content || ''
 
+    // Filter citations to only those actually referenced in the answer
+    // Extract citation numbers from answer (e.g., [1], [2], etc.)
+    const citationMatches = answer.match(/\[(\d+)\]/g) || []
+    const referencedIndices = new Set(
+      citationMatches.map((m) => parseInt(m.replace(/\D/g, '')))
+    )
+
+    const filteredCitations = citations.filter((_, index) => {
+      return referencedIndices.has(index + 1)
+    })
+
     return res.status(200).json({
       success: true,
       answer,
-      citations,
+      citations: filteredCitations,
       ragMetadata,
     })
   } catch (error) {
