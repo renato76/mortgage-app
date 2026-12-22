@@ -203,7 +203,7 @@
   .estimateBadge { display: none; }
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .chatbot { padding: 14px; }
-  .chatLog { min-height: 180px; max-height: 340px; }
+  .chatLog { min-height: 180px; max-height: none; }
   .message { gap: 8px; }
   .messageBubble { max-width: 90%; padding: 10px 12px; font-size: 13px; }
   .message.userMessage .messageBubble { max-width: none; }

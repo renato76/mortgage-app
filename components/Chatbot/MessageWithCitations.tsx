@@ -87,7 +87,7 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
             e.preventDefault()
             document.getElementById(`cite-${messageId}-${citationNum}`)?.scrollIntoView({ behavior: 'smooth' })
           }}
-          className="inline-block font-semibold text-teal underline underline-offset-2 hover:text-teal-dark transition-colors bg-none border-none cursor-pointer p-0"
+          className="inline-block font-semibold text-teal-dark underline underline-offset-2 hover:text-teal-dark transition-colors bg-none border-none cursor-pointer p-0"
           aria-label={`Citation ${citationNum}: ${citation?.title || 'Source'}`}
         >
           [{citationNum}]
@@ -121,20 +121,20 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
                 id={`cite-${messageId}-${index + 1}`}
                 className="text-sm text-gray-700"
               >
-                <span className="font-semibold text-teal">[{index + 1}]</span>
+                <span className="font-semibold text-teal-dark">[{index + 1}]</span>
                 {' '}
                 {citation.url ? (
                   <a
                     href={citation.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-teal underline underline-offset-2 hover:text-teal-dark transition-colors"
+                    className="text-teal-dark underline underline-offset-2 hover:text-teal-dark transition-colors"
                     aria-label={`Open source: ${citation.title}`}
                   >
                     {citation.title}
                   </a>
                 ) : (
-                  <span className="text-teal">{citation.title}</span>
+                  <span className="text-teal-dark">{citation.title}</span>
                 )}
               </li>
             ))}

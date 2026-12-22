@@ -8,7 +8,8 @@ module.exports = {
     extend: {
       colors: {
         navy: '#100638',
-        teal: '#117a5e',
+        teal: '#00BD98',
+        'teal-dark': '#117a5e',
         'page-bg': '#F5F6F8',
         mint: '#E8F7F2',
         'border-light': '#E8E9F0',

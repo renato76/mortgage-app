@@ -328,20 +328,71 @@ export default async function handler(
               message: citedAnswer,
               citations: augmented.citations,
               ragUsed: true,
+              ctaPrompt: {
+                question: 'What would you like to do next?',
+                type: 'post_question_selection',
+                options: [
+                  {
+                    label: 'Calculate mortgage repayments',
+                    value: 'mortgage_calc',
+                    description: 'Calculate your monthly payments and total cost',
+                  },
+                  {
+                    label: 'Check if I can afford a property',
+                    value: 'affordability_check',
+                    description: 'Assess affordability based on your income',
+                  },
+                ],
+              },
             })
           } catch (ragError) {
             console.error('RAG answer generation failed:', ragError)
             // Fallback: return original answer without citations
-            return res.status(200).json({ state: 'collecting', message: args.answer })
+            return res.status(200).json({ 
+              state: 'collecting', 
+              message: args.answer,
+              ctaPrompt: {
+                question: 'What would you like to do next?',
+                type: 'post_question_selection',
+                options: [
+                  {
+                    label: 'Calculate mortgage repayments',
+                    value: 'mortgage_calc',
+                    description: 'Calculate your monthly payments and total cost',
+                  },
+                  {
+                    label: 'Check if I can afford a property',
+                    value: 'affordability_check',
+                    description: 'Assess affordability based on your income',
+                  },
+                ],
+              },
+            })
           }
         }
 
-        // No RAG results - return original answer
+        // No RAG results - return original answer with CTA
         return res.status(200).json({
           state: 'collecting',
           message: args.answer,
           citations: [],
           ragUsed: false,
+          ctaPrompt: {
+            question: 'What would you like to do next?',
+            type: 'post_question_selection',
+            options: [
+              {
+                label: 'Calculate mortgage repayments',
+                value: 'mortgage_calc',
+                description: 'Calculate your monthly payments and total cost',
+              },
+              {
+                label: 'Check if I can afford a property',
+                value: 'affordability_check',
+                description: 'Assess affordability based on your income',
+              },
+            ],
+          },
         })
       }
 

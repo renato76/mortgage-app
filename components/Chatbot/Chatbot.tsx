@@ -722,6 +722,43 @@ useEffect(() => {
     setError(null)
     setErrorType(null)
     
+    // Handle post-question selection (after user asks a general question)
+    if (ctaPrompt.type === 'post_question_selection') {
+      setCtaPrompt(null)
+      
+      if (value === 'mortgage_calc') {
+        setInputStage('price')
+        setMessages(prev => [...prev, 
+          { role: 'user', content: 'I want to calculate mortgage repayments' },
+          { role: 'assistant', content: 'Great! I\'ll help you calculate your mortgage. Let\'s start with the property price. How much are you looking to spend?' }
+        ])
+        return
+      }
+      
+      if (value === 'affordability_check') {
+        setMessages(prev => [...prev, 
+          { role: 'user', content: 'I want to check if I can afford a property' }
+        ])
+        setCtaPrompt({
+          question: 'I\'ll help you assess what you can afford based on your income and expenses. This will take you to our Mortgage Affordability calculator where you can:',
+          type: 'affordability_launch',
+          options: [
+            { 
+              label: 'Yes, check affordability', 
+              value: 'launch_affordability',
+              description: 'Calculate how much you can safely borrow'
+            },
+            { 
+              label: 'Go back', 
+              value: 'go_back',
+              description: 'Return to main menu'
+            }
+          ]
+        })
+        return
+      }
+    }
+    
     // Handle initial intent selection (the three main options on welcome)
     if (ctaPrompt.type === 'initial_intent_selection') {
       setCtaPrompt(null)
@@ -947,7 +984,7 @@ useEffect(() => {
         )}
 
         {/* Render CTA buttons */}
-        {ctaPrompt && (
+        {ctaPrompt && ctaPrompt.type !== 'post_question_selection' && (
           <div className={styles.chatChoices}>
             <p>{ctaPrompt.question}</p>
             <div className={styles.chatChoiceOptions}>
@@ -1033,11 +1070,36 @@ useEffect(() => {
         >
           {loading ? 'Sending...' : 'Send'}
         </button>
+
+        {/* Post-question CTAs */}
+        {ctaPrompt && ctaPrompt.type === 'post_question_selection' && (
+          <div className="mt-4 space-y-3">
+            <p className="text-sm font-semibold text-navy mb-3">{ctaPrompt.question}</p>
+            {ctaPrompt.options.map((opt) => (
+              <button
+                key={opt.value}
+                disabled={loading}
+                onClick={() => handleCtaSelection(opt.value)}
+                className="min-h-[44px] flex-[1_1_100%] rounded border border-[#bcb8cc] bg-[#f5f6f8] px-4 py-3 text-left text-navy transition-colors hover:border-teal hover:bg-[#e5faf3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54] w-full"
+              >
+                <div className="text-left">
+                  <div className="font-medium">{opt.label}</div>
+                  {opt.description && (
+                    <div className="mt-1 text-[0.85em] opacity-80">
+                      {opt.description}
+                    </div>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
         {showStartAgain && (
           <button
             type="button"
             onClick={onStartAgain}
-            className="min-h-[44px] text-sm font-semibold text-[#006b54] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]"
+            className="min-h-[44px] text-sm  text-[#006b54] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]"
           >
             Start again
           </button>
