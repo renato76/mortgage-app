@@ -276,21 +276,7 @@ export default async function handler(
     const assistantMessage = completion.choices[0]?.message
     const toolCalls = assistantMessage?.tool_calls
     
-    console.error('DEBUG: Completion response', {
-      model: OPENAI_MODEL,
-      toolCallsLength: toolCalls?.length,
-      toolCallType: toolCalls?.[0]?.type,
-      assistantMessage: assistantMessage?.content,
-      assistantHasToolCalls: !!toolCalls,
-      finishReason: completion.choices[0]?.finish_reason,
-    })
-    
     if (!toolCalls || toolCalls.length !== 1 || toolCalls[0].type !== 'function') {
-      console.error('DEBUG: No tool calls or wrong format', {
-        toolCallsLength: toolCalls?.length,
-        toolCallType: toolCalls?.[0]?.type,
-        assistantMessage: assistantMessage?.content,
-      })
       return res.status(502).json({ error: 'The assistant did not select one supported mortgage action. Please try again.' })
     }
 
