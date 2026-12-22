@@ -205,10 +205,20 @@ useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialInputs?.price, initialInputs?.deposit, initialInputs?.interestRate, initialInputs?.termYears, ctaPrompt])
 
-  // Keep the welcome message visible until the user starts a conversation.
+  // Scroll to the user's question when AI responds
   useEffect(() => {
     if (chatLogRef.current && messages.some((message) => message.role === 'user')) {
-      chatLogRef.current.scrollTop = chatLogRef.current.scrollHeight
+      // Find the last user message and scroll it into view
+      const messageElements = document.querySelectorAll(`.${styles.message}`)
+      if (messageElements.length > 0) {
+        for (let i = messageElements.length - 1; i >= 0; i--) {
+          const msg = messageElements[i]
+          if (msg.textContent && msg.className.includes('user')) {
+            msg.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            break
+          }
+        }
+      }
     }
   }, [messages, ctaPrompt])
 
