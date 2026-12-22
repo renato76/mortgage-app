@@ -214,7 +214,9 @@ useEffect(() => {
         for (let i = messageElements.length - 1; i >= 0; i--) {
           const msg = messageElements[i]
           if (msg.textContent && msg.className.includes('user')) {
-            msg.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            if (typeof msg.scrollIntoView === 'function') {
+              msg.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
             break
           }
         }

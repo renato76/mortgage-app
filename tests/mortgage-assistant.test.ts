@@ -32,7 +32,8 @@ test('assistant shows the conversation without results or calculator fields init
 
 test('starts at the welcome message and scrolls the chat only after interaction', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-  const chatScroll = jest.spyOn(HTMLElement.prototype, 'scrollTop', 'set')
+  const chatScroll = jest.fn()
+  HTMLElement.prototype.scrollIntoView = chatScroll
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -48,7 +49,6 @@ test('starts at the welcome message and scrolls the chat only after interaction'
   } finally {
     act(() => root.unmount())
     container.remove()
-    chatScroll.mockRestore()
   }
 })
 
