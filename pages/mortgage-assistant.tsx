@@ -42,6 +42,22 @@ const MortgageAssistant = () => {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
 
+  // Restore results from sessionStorage on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const stored = sessionStorage.getItem('mortgageResults')
+    if (stored) {
+      try {
+        const { results, inputs: storedInputs } = JSON.parse(stored)
+        setChatbotResults(results)
+        setInputs(storedInputs)
+        setConversationStarted(true)
+      } catch (err) {
+        console.error('Failed to restore from sessionStorage:', err)
+      }
+    }
+  }, [])
+
   const handleCalculation = (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => {
     if (resetKey !== currentResetKey.current) return
     setChatbotResults(results)
@@ -64,6 +80,13 @@ const MortgageAssistant = () => {
     setConversationStarted(false)
     setResultsView('estimate')
     setResetKey(currentResetKey.current)
+    
+    // Clear sessionStorage
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('mortgageResults')
+      sessionStorage.removeItem('chatMessages')
+      sessionStorage.removeItem('ctaPrompt')
+    }
   }
 
   return (
@@ -137,7 +160,7 @@ const MortgageAssistant = () => {
                 <p className={styles.disclaimer}>Assumes an unchanged rate over the full term. Excludes purchase taxes, fees and other buying costs.</p>
                 {inputs && (
                   <Link
-                    className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded bg-[#00c99a] px-5 py-3 font-semibold text-navy no-underline transition-colors hover:bg-[#00b98d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b54]"
+                    className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded bg-[#0d003d] px-5 py-3 font-semibold text-white no-underline transition-colors hover:bg-[#1a0052] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d003d]"
                     href={{
                       pathname: '/mortgage-affordability',
                       query: {

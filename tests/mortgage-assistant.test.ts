@@ -13,6 +13,7 @@ const MortgageAssistant = require('../pages/mortgage-assistant').default as type
 
 beforeEach(() => {
   jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  sessionStorage.clear()
 })
 
 afterEach(() => {
