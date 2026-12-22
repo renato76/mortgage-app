@@ -112,7 +112,29 @@ useEffect(() => {
   }
 }, [messages, onConversationStarted])
 
+// Restore chat history from sessionStorage on mount
 useEffect(() => {
+  if (typeof window === 'undefined') return
+  const stored = sessionStorage.getItem('chatMessages')
+  const storedCta = sessionStorage.getItem('ctaPrompt')
+  if (stored) {
+    try {
+      const restored = JSON.parse(stored)
+      setMessages(restored)
+      if (storedCta) {
+        try {
+          setCtaPrompt(JSON.parse(storedCta))
+        } catch (err) {
+          console.error('Failed to restore CTA prompt:', err)
+        }
+      }
+      return
+    } catch (err) {
+      console.error('Failed to restore chat from sessionStorage:', err)
+    }
+  }
+  
+  // Initialize with welcome message if no history
   if (messages.length === 0) {
     setMessages([
       {
@@ -145,6 +167,18 @@ useEffect(() => {
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [])
+
+// Persist chat history to sessionStorage whenever messages change
+useEffect(() => {
+  if (typeof window === 'undefined' || messages.length === 0) return
+  sessionStorage.setItem('chatMessages', JSON.stringify(messages))
+}, [messages])
+
+// Persist CTA prompt to sessionStorage whenever it changes
+useEffect(() => {
+  if (typeof window === 'undefined' || !ctaPrompt) return
+  sessionStorage.setItem('ctaPrompt', JSON.stringify(ctaPrompt))
+}, [ctaPrompt])
 
   // Show example questions when results are calculated
   useEffect(() => {
@@ -356,6 +390,14 @@ useEffect(() => {
         setChatbotResults(data.mortgageResults, data.originalInputs)
         setLastInputs(data.originalInputs || null)
         setComparisonContext(null)
+        
+        // Store to sessionStorage for page restoration
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('mortgageResults', JSON.stringify({
+            results: data.mortgageResults,
+            inputs: data.originalInputs,
+          }))
+        }
       }
 
       if (data.comparison) {

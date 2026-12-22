@@ -42,6 +42,22 @@ const MortgageAssistant = () => {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
 
+  // Restore results from sessionStorage on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const stored = sessionStorage.getItem('mortgageResults')
+    if (stored) {
+      try {
+        const { results, inputs: storedInputs } = JSON.parse(stored)
+        setChatbotResults(results)
+        setInputs(storedInputs)
+        setConversationStarted(true)
+      } catch (err) {
+        console.error('Failed to restore from sessionStorage:', err)
+      }
+    }
+  }, [])
+
   const handleCalculation = (results: ChatbotMortgageResults, originalInputs?: MortgageInputs) => {
     if (resetKey !== currentResetKey.current) return
     setChatbotResults(results)
@@ -64,6 +80,13 @@ const MortgageAssistant = () => {
     setConversationStarted(false)
     setResultsView('estimate')
     setResetKey(currentResetKey.current)
+    
+    // Clear sessionStorage
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('mortgageResults')
+      sessionStorage.removeItem('chatMessages')
+      sessionStorage.removeItem('ctaPrompt')
+    }
   }
 
   return (
