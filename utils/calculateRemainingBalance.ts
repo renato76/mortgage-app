@@ -5,6 +5,5 @@ export function calculateRemainingBalance(
   interestRate: number,
   term: number
 ) {
-  return calculateMortgageDetails(mortgageAmount, 0, interestRate, term)
-    .remainingBalance
+  return calculateMortgageDetails(mortgageAmount, 0, interestRate, term).remainingBalance
 }

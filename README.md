@@ -77,11 +77,13 @@ The admin panel (`/admin/documents`) allows uploading and managing mortgage guid
 ### Upload Documents
 
 **Option 1: Fetch from URL**
+
 - Paste any URL (MoneyHelper, FCA, gov.uk, etc.)
 - System auto-extracts text and generates embeddings
 - Immediately indexed for RAG search
 
 **Option 2: Paste Content**
+
 - Copy/paste text directly from websites
 - Optionally provide source URL for clickable citations
 - Choose category (first-time-buyers, affordability, remortgaging, etc.)
@@ -148,6 +150,7 @@ Validation happens client-side during input collection. If a value is out of ran
 ## Smart input parsing
 
 The parser extracts numbers from natural phrases:
+
 - "deposit 90k" → 90,000
 - "price 450000" → 450,000
 - "25 years" → 25

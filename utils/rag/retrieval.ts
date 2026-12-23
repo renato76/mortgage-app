@@ -144,18 +144,16 @@ export async function retrieveDocuments(
     const retrievalTime = Date.now() - startTime
 
     // Format results
-    const documents: RetrievedDocument[] = (results || []).map(
-      (result: Record<string, any>) => ({
-        id: result.id,
-        content: result.content,
-        source: result.source,
-        title: result.title,
-        url: result.url,
-        pageNumber: result.page_number,
-        category: result.category,
-        similarity: result.similarity,
-      })
-    )
+    const documents: RetrievedDocument[] = (results || []).map((result: Record<string, any>) => ({
+      id: result.id,
+      content: result.content,
+      source: result.source,
+      title: result.title,
+      url: result.url,
+      pageNumber: result.page_number,
+      category: result.category,
+      similarity: result.similarity,
+    }))
 
     return {
       query,
@@ -180,10 +178,7 @@ export async function deleteAllDocuments(): Promise<void> {
     const supabase = getSupabaseServiceClient()
 
     // Delete all documents by filtering on a timestamp that matches everything
-    const { error } = await supabase
-      .from('documents')
-      .delete()
-      .gte('created_at', '1900-01-01')
+    const { error } = await supabase.from('documents').delete().gte('created_at', '1900-01-01')
 
     if (error) {
       throw new Error(`Failed to delete documents: ${error.message}`)

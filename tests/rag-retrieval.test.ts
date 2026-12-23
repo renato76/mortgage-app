@@ -29,16 +29,12 @@ describe('RAG System', () => {
     })
 
     it('should include mortgage application guidance', () => {
-      const mortgageAppDoc = allDocuments.find((d) =>
-        d.title.toLowerCase().includes('apply')
-      )
+      const mortgageAppDoc = allDocuments.find((d) => d.title.toLowerCase().includes('apply'))
       expect(mortgageAppDoc).toBeDefined()
     })
 
     it('should include remortgaging guidance', () => {
-      const remortgagingDoc = allDocuments.find((d) =>
-        d.title.toLowerCase().includes('remortgag')
-      )
+      const remortgagingDoc = allDocuments.find((d) => d.title.toLowerCase().includes('remortgag'))
       expect(remortgagingDoc).toBeDefined()
     })
   })
@@ -116,19 +112,21 @@ describe('RAG System', () => {
 
     it('should have documents for affordability queries', () => {
       const query = 'How much can I borrow?'
-      const relevantDocs = allDocuments.filter((doc) =>
-        doc.content.toLowerCase().includes('afford') ||
-        doc.content.toLowerCase().includes('income') ||
-        doc.content.toLowerCase().includes('stress test')
+      const relevantDocs = allDocuments.filter(
+        (doc) =>
+          doc.content.toLowerCase().includes('afford') ||
+          doc.content.toLowerCase().includes('income') ||
+          doc.content.toLowerCase().includes('stress test')
       )
       expect(relevantDocs.length).toBeGreaterThan(0)
     })
 
     it('should have documents for interest rate queries', () => {
       const query = 'What are current mortgage rates?'
-      const relevantDocs = allDocuments.filter((doc) =>
-        doc.content.toLowerCase().includes('rate') ||
-        doc.content.toLowerCase().includes('interest')
+      const relevantDocs = allDocuments.filter(
+        (doc) =>
+          doc.content.toLowerCase().includes('rate') ||
+          doc.content.toLowerCase().includes('interest')
       )
       expect(relevantDocs.length).toBeGreaterThan(0)
     })

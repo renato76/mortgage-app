@@ -11,10 +11,7 @@ interface IngestResponse {
   error?: string
 }
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<IngestResponse>
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse<IngestResponse>) {
   // Only allow POST requests
   if (req.method !== 'POST') {
     return res.status(405).json({

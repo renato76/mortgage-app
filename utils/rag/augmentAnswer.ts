@@ -34,10 +34,10 @@ export async function augmentQuestionWithRAG(
   try {
     // Import generateEmbedding here to avoid circular imports
     const { generateEmbedding } = await import('./embeddings')
-    
+
     console.log(`🔍 RAG: Retrieving documents for question: "${question}"`)
     console.log(`🔍 RAG: Threshold = ${threshold}, topK = 3`)
-    
+
     // Retrieve documents from vector database
     const ragResult = await retrieveDocuments(
       question,
@@ -80,7 +80,7 @@ ${ragResult.results
     (doc, index) => `
 [${index + 1}] "${doc.title}" (${doc.source}${doc.pageNumber ? `, page ${doc.pageNumber}` : ''})
 ${doc.content}
-`,
+`
   )
   .join('\n')}
 
@@ -109,10 +109,7 @@ Use these sources in your answer. When referencing information from a source, in
  * @param ragContext Formatted RAG documents with [1], [2], etc.
  * @returns Answer text with inline [1], [2], [3] citations
  */
-export async function generateCitedAnswer(
-  question: string,
-  ragContext: string
-): Promise<string> {
+export async function generateCitedAnswer(question: string, ragContext: string): Promise<string> {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error('OpenAI API key not configured')
   }

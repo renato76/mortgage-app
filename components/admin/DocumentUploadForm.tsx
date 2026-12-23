@@ -6,11 +6,7 @@ interface DocumentUploadFormProps {
   onError: (error: string) => void
 }
 
-export default function DocumentUploadForm({
-  token,
-  onSuccess,
-  onError,
-}: DocumentUploadFormProps) {
+export default function DocumentUploadForm({ token, onSuccess, onError }: DocumentUploadFormProps) {
   const [url, setUrl] = useState('')
   const [content, setContent] = useState('')
   const [title, setTitle] = useState('')
@@ -123,9 +119,7 @@ export default function DocumentUploadForm({
 
         {!useContent ? (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              URL *
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">URL *</label>
             <input
               type="url"
               value={url}
@@ -141,9 +135,7 @@ export default function DocumentUploadForm({
           </div>
         ) : (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Content *
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Content *</label>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -160,9 +152,7 @@ export default function DocumentUploadForm({
         )}
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Title (Optional)
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Title (Optional)</label>
           <input
             type="text"
             value={title}
@@ -174,9 +164,7 @@ export default function DocumentUploadForm({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Category *
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Category *</label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}

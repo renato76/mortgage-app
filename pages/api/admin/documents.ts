@@ -73,7 +73,7 @@ async function handleGet(res: NextApiResponse<AdminDocumentsResponse>) {
       created_at: string
       document_id: string
     }
-    
+
     const docMap = new Map<string, DocumentRow>()
     data?.forEach((doc: DocumentRow) => {
       if (!docMap.has(doc.document_id)) {
@@ -118,10 +118,7 @@ async function handleGet(res: NextApiResponse<AdminDocumentsResponse>) {
   }
 }
 
-async function handleDelete(
-  req: NextApiRequest,
-  res: NextApiResponse<AdminDocumentsResponse>
-) {
+async function handleDelete(req: NextApiRequest, res: NextApiResponse<AdminDocumentsResponse>) {
   try {
     const { id } = req.query
 

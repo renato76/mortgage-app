@@ -12,7 +12,10 @@ test('calculates a known repayment mortgage using an annual percentage rate', ()
   expect(result.monthlyPayment.toFixed(2)).toBe('1403.02')
   expect(result.totalCost.toFixed(2)).toBe('420904.83')
   expect(result.interestPaid.toFixed(2)).toBe('180904.83')
-  expect(result.remainingBalance[0]).toEqual({ year: 1, balance: 235051 })
+  expect(result.remainingBalance[0]).toEqual({
+    year: 1,
+    balance: 235051,
+  })
 })
 
 test.each([
@@ -48,10 +51,11 @@ test.each([
     for (let year = 1; year <= term; year++) {
       const monthlyRate = rate / 1200
       const payments = year * 12
-      const expectedBalance = rate === 0
-        ? principal * (1 - year / term)
-        : principal * Math.pow(1 + monthlyRate, payments) -
-          result.monthlyPayment * (Math.pow(1 + monthlyRate, payments) - 1) / monthlyRate
+      const expectedBalance =
+        rate === 0
+          ? principal * (1 - year / term)
+          : principal * Math.pow(1 + monthlyRate, payments) -
+            (result.monthlyPayment * (Math.pow(1 + monthlyRate, payments) - 1)) / monthlyRate
       const entry = result.remainingBalance[year - 1]
 
       expect(entry.year).toBe(year)
@@ -63,9 +67,7 @@ test.each([
     }
 
     expect(result.remainingBalance[term - 1].balance).toBe(0)
-    expect(calculateRemainingBalance(principal, rate, term)).toEqual(
-      result.remainingBalance
-    )
+    expect(calculateRemainingBalance(principal, rate, term)).toEqual(result.remainingBalance)
   }
 )
 
@@ -108,12 +110,14 @@ test.each<[string, unknown, unknown, unknown, unknown]>([
   ['string term', 300000, 60000, 5, '25'],
   ['missing term', 300000, 60000, 5, undefined],
 ])('rejects %s', (_label, price, deposit, rate, term) => {
-  expect(() => calculateMortgageDetails(
-    price as number,
-    deposit as number,
-    rate as number | undefined,
-    term as number | undefined
-  )).toThrow(MortgageValidationError)
+  expect(() =>
+    calculateMortgageDetails(
+      price as number,
+      deposit as number,
+      rate as number | undefined,
+      term as number | undefined
+    )
+  ).toThrow(MortgageValidationError)
 })
 
 test('handles a fully cash-funded purchase without mortgage inputs', () => {
@@ -129,8 +133,7 @@ test('handles a fully cash-funded purchase without mortgage inputs', () => {
 })
 
 test('validates supplied mortgage values even for a cash purchase', () => {
-  expect(() => calculateMortgageDetails(300000, 300000, -1, 25))
-    .toThrow(MortgageValidationError)
+  expect(() => calculateMortgageDetails(300000, 300000, -1, 25)).toThrow(MortgageValidationError)
 })
 
 test.each([0, 1e-12, 100])('accepts supported rate %f with finite results', (rate) => {
@@ -142,6 +145,5 @@ test.each([0, 1e-12, 100])('accepts supported rate %f with finite results', (rat
 })
 
 test.each([1, 40])('accepts term boundary %i', (term) => {
-  expect(calculateMortgageDetails(300000, 60000, 5, term).remainingBalance)
-    .toHaveLength(term)
+  expect(calculateMortgageDetails(300000, 60000, 5, term).remainingBalance).toHaveLength(term)
 })

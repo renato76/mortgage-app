@@ -4,21 +4,32 @@ import {
   calculateMortgageDetails,
   MortgageValidationError,
 } from '../../utils/calculateMortgageDetails'
-import {
-  augmentQuestionWithRAG,
-  generateCitedAnswer,
-} from '../../utils/rag/augmentAnswer'
+import { augmentQuestionWithRAG, generateCitedAnswer } from '../../utils/rag/augmentAnswer'
 
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini'
-const compactPounds = (value: number) => new Intl.NumberFormat('en-GB', {
-  style: 'currency', currency: 'GBP', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1,
-}).format(value)
+const compactPounds = (value: number) =>
+  new Intl.NumberFormat('en-GB', {
+    style: 'currency',
+    currency: 'GBP',
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(value)
 
 const mortgageProperties = {
   price: { type: 'number', description: 'Property price in pounds.' },
-  deposit: { type: 'number', description: 'Deposit amount in pounds.' },
-  interestRate: { type: 'number', description: 'Annual interest rate as a percentage.' },
-  termYears: { type: 'number', description: 'Mortgage term in whole years.' },
+  deposit: {
+    type: 'number',
+    description: 'Deposit amount in pounds.',
+  },
+  interestRate: {
+    type: 'number',
+    description: 'Annual interest rate as a percentage.',
+  },
+  termYears: {
+    type: 'number',
+    description: 'Mortgage term in whole years.',
+  },
 }
 
 const tools = [
@@ -32,11 +43,18 @@ const tools = [
       parameters: {
         type: 'object',
         properties: {
-          price: { type: ['number', 'null'], description: 'Property price in pounds. 430k or 430K means 430000.' },
-          deposit: { type: ['number', 'null'], description: 'Deposit amount in pounds. 100k or 100K means 100000.' },
+          price: {
+            type: ['number', 'null'],
+            description: 'Property price in pounds. 430k or 430K means 430000.',
+          },
+          deposit: {
+            type: ['number', 'null'],
+            description: 'Deposit amount in pounds. 100k or 100K means 100000.',
+          },
           interestRate: {
             type: ['number', 'null'],
-            description: 'Annual interest rate as a percentage. A rate of 3.74% means 3.74, not 0.0374.',
+            description:
+              'Annual interest rate as a percentage. A rate of 3.74% means 3.74, not 0.0374.',
           },
           termYears: {
             type: ['number', 'null'],
@@ -45,11 +63,13 @@ const tools = [
           intent: {
             type: 'string',
             enum: ['calculate', 'question'],
-            description: 'calculate for supplied or corrected figures, calculation requests, or replies to input questions; question only for general educational questions.',
+            description:
+              'calculate for supplied or corrected figures, calculation requests, or replies to input questions; question only for general educational questions.',
           },
           answer: {
             type: ['string', 'null'],
-            description: 'An answer for a general mortgage question; null for calculation requests. Never ask for calculation inputs here.',
+            description:
+              'An answer for a general mortgage question; null for calculation requests. Never ask for calculation inputs here.',
           },
         },
         required: ['price', 'deposit', 'interestRate', 'termYears', 'intent', 'answer'],
@@ -61,7 +81,8 @@ const tools = [
     type: 'function' as const,
     function: {
       name: 'calculateMortgage',
-      description: 'Calculate deterministic mortgage repayment figures from complete mortgage inputs.',
+      description:
+        'Calculate deterministic mortgage repayment figures from complete mortgage inputs.',
       strict: true,
       parameters: {
         type: 'object',
@@ -75,18 +96,40 @@ const tools = [
     type: 'function' as const,
     function: {
       name: 'compareMortgageScenarios',
-      description: 'Compare a baseline mortgage with a scenario. Provide the new absolute value for every input the user wants changed; use null for unchanged inputs. A scenario may change more than one input.',
+      description:
+        'Compare a baseline mortgage with a scenario. Provide the new absolute value for every input the user wants changed; use null for unchanged inputs. A scenario may change more than one input.',
       strict: true,
       parameters: {
         type: 'object',
         properties: {
           ...mortgageProperties,
-          scenarioPrice: { type: ['number', 'null'], description: 'New offer price in pounds, or null to keep it unchanged.' },
-          scenarioDeposit: { type: ['number', 'null'], description: 'New deposit in pounds, or null to keep it unchanged.' },
-          scenarioTermYears: { type: ['number', 'null'], description: 'New mortgage term in whole years, or null to keep it unchanged.' },
-          scenarioInterestRate: { type: ['number', 'null'], description: 'New annual interest rate as a percentage, or null to keep it unchanged.' },
+          scenarioPrice: {
+            type: ['number', 'null'],
+            description: 'New offer price in pounds, or null to keep it unchanged.',
+          },
+          scenarioDeposit: {
+            type: ['number', 'null'],
+            description: 'New deposit in pounds, or null to keep it unchanged.',
+          },
+          scenarioTermYears: {
+            type: ['number', 'null'],
+            description: 'New mortgage term in whole years, or null to keep it unchanged.',
+          },
+          scenarioInterestRate: {
+            type: ['number', 'null'],
+            description: 'New annual interest rate as a percentage, or null to keep it unchanged.',
+          },
         },
-        required: ['price', 'deposit', 'interestRate', 'termYears', 'scenarioPrice', 'scenarioDeposit', 'scenarioTermYears', 'scenarioInterestRate'],
+        required: [
+          'price',
+          'deposit',
+          'interestRate',
+          'termYears',
+          'scenarioPrice',
+          'scenarioDeposit',
+          'scenarioTermYears',
+          'scenarioInterestRate',
+        ],
         additionalProperties: false,
       },
     },
@@ -146,10 +189,16 @@ function compareMortgageScenarios(
   scenarioLabel: string
 ) {
   const originalResults = calculateMortgageDetails(
-    inputs.price, inputs.deposit, inputs.interestRate, inputs.termYears
+    inputs.price,
+    inputs.deposit,
+    inputs.interestRate,
+    inputs.termYears
   )
   const scenarioResults = calculateMortgageDetails(
-    scenarioInputs.price, scenarioInputs.deposit, scenarioInputs.interestRate, scenarioInputs.termYears
+    scenarioInputs.price,
+    scenarioInputs.deposit,
+    scenarioInputs.interestRate,
+    scenarioInputs.termYears
   )
 
   return {
@@ -174,7 +223,9 @@ function getStoredMortgageInputs(messages: unknown[]): MortgageInputs | undefine
     const storedInputs = (message as { originalInputs?: unknown }).originalInputs
     if (storedInputs === undefined) continue
     if (!storedInputs || typeof storedInputs !== 'object' || Array.isArray(storedInputs)) {
-      throw new MortgageValidationError('The current mortgage scenario is invalid. Please calculate it again.')
+      throw new MortgageValidationError(
+        'The current mortgage scenario is invalid. Please calculate it again.'
+      )
     }
 
     return readMortgageInputs(storedInputs as Record<string, unknown>)
@@ -189,7 +240,9 @@ function getStoredScenarioInputs(messages: unknown[]): MortgageInputs | undefine
     const storedInputs = (message as { scenarioInputs?: unknown }).scenarioInputs
     if (storedInputs === undefined) continue
     if (!storedInputs || typeof storedInputs !== 'object' || Array.isArray(storedInputs)) {
-      throw new MortgageValidationError('The current comparison scenario is invalid. Please compare it again.')
+      throw new MortgageValidationError(
+        'The current comparison scenario is invalid. Please compare it again.'
+      )
     }
 
     return readMortgageInputs(storedInputs as Record<string, unknown>)
@@ -197,10 +250,7 @@ function getStoredScenarioInputs(messages: unknown[]): MortgageInputs | undefine
   return undefined
 }
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }
@@ -210,12 +260,13 @@ export default async function handler(
   if (
     !Array.isArray(messages) ||
     messages.length === 0 ||
-    messages.some((message) =>
-      !message ||
-      typeof message !== 'object' ||
-      !['user', 'assistant'].includes(message.role) ||
-      typeof message.content !== 'string' ||
-      message.content.trim() === ''
+    messages.some(
+      (message) =>
+        !message ||
+        typeof message !== 'object' ||
+        !['user', 'assistant'].includes(message.role) ||
+        typeof message.content !== 'string' ||
+        message.content.trim() === ''
     )
   ) {
     return res.status(400).json({
@@ -235,16 +286,22 @@ export default async function handler(
 
     // HANDLE CTA SELECTIONS FIRST (before calling OpenAI)
     const latestUserMessage = [...messages].reverse().find((message) => message.role === 'user')
-    const hasComparisonIntent = Boolean(latestUserMessage && /\bcompare\b/i.test(latestUserMessage.content))
+    const hasComparisonIntent = Boolean(
+      latestUserMessage && /\bcompare\b/i.test(latestUserMessage.content)
+    )
     const hasScenarioChangeIntent = Boolean(
       latestUserMessage &&
-      /\b(?:change|update|adjust|set|try|use|make|increase|decrease|reduce|raise|lower)\b/i.test(latestUserMessage.content) &&
+      /\b(?:change|update|adjust|set|try|use|make|increase|decrease|reduce|raise|lower)\b/i.test(
+        latestUserMessage.content
+      ) &&
       /\b(?:deposit|term|rate|interest|offer|price)\b/i.test(latestUserMessage.content) &&
       /\d/.test(latestUserMessage.content)
     )
     const hasScenarioContextRequest = hasComparisonIntent || hasScenarioChangeIntent
     const storedInputs = hasScenarioContextRequest ? getStoredMortgageInputs(messages) : undefined
-    const storedScenarioInputs = hasScenarioContextRequest ? getStoredScenarioInputs(messages) : undefined
+    const storedScenarioInputs = hasScenarioContextRequest
+      ? getStoredScenarioInputs(messages)
+      : undefined
     const forceComparisonTool = Boolean(
       storedInputs && (hasComparisonIntent || (hasScenarioChangeIntent && storedScenarioInputs))
     )
@@ -257,10 +314,14 @@ export default async function handler(
           content:
             'You are a UK mortgage assistant. Select exactly one tool: use extractMortgageInputs for general questions or when calculation inputs are missing or ambiguous; use calculateMortgage for a requested mortgage estimate when all inputs are known; use compareMortgageScenarios when the user asks to compare scenarios, explore alternatives, or answer "what if" questions (e.g., "what if I save more for deposit", "compare with a higher interest rate", "if I extended the term", "would a bigger deposit help"). Carry forward user-provided figures across the conversation, applying corrections and clears. Never treat assistant examples as user inputs. Expand k/K as thousands and m/M as millions for prices and deposits. Rates are annual percentages: 3.74% means 3.74. For a first comparison, use the calculated inputs as the baseline and change only requested scenario values. For follow-up changes, preserve the original baseline and carry forward the latest alternative scenario, changing only values the user requests. A single scenario may change multiple inputs. Never invent inputs, calculate figures yourself, or claim lender approval or guaranteed rates. For general questions, use concise UK terminology and do not invent current rates.',
         },
-        ...(storedInputs && storedScenarioInputs ? [{
-          role: 'system' as const,
-          content: `The active comparison baseline is ${JSON.stringify(storedInputs)}. The current alternative scenario is ${JSON.stringify(storedScenarioInputs)}. Apply any requested change to the alternative only; preserve the baseline and all unchanged alternative values.`,
-        }] : []),
+        ...(storedInputs && storedScenarioInputs
+          ? [
+              {
+                role: 'system' as const,
+                content: `The active comparison baseline is ${JSON.stringify(storedInputs)}. The current alternative scenario is ${JSON.stringify(storedScenarioInputs)}. Apply any requested change to the alternative only; preserve the baseline and all unchanged alternative values.`,
+              },
+            ]
+          : []),
         ...messages.map((message) => ({
           role: message.role as 'user' | 'assistant',
           content: message.content as string,
@@ -268,16 +329,21 @@ export default async function handler(
       ],
       tools,
       tool_choice: forceComparisonTool
-        ? { type: 'function', function: { name: 'compareMortgageScenarios' } }
+        ? {
+            type: 'function',
+            function: { name: 'compareMortgageScenarios' },
+          }
         : 'required',
       parallel_tool_calls: false,
     })
 
     const assistantMessage = completion.choices[0]?.message
     const toolCalls = assistantMessage?.tool_calls
-    
+
     if (!toolCalls || toolCalls.length !== 1 || toolCalls[0].type !== 'function') {
-      return res.status(502).json({ error: 'The assistant did not select one supported mortgage action. Please try again.' })
+      return res.status(502).json({
+        error: 'The assistant did not select one supported mortgage action. Please try again.',
+      })
     }
 
     const toolCall = toolCalls[0]
@@ -285,11 +351,22 @@ export default async function handler(
     const toolFields: Record<string, readonly string[]> = {
       extractMortgageInputs: ['price', 'deposit', 'interestRate', 'termYears', 'intent', 'answer'],
       calculateMortgage: ['price', 'deposit', 'interestRate', 'termYears'],
-      compareMortgageScenarios: ['price', 'deposit', 'interestRate', 'termYears', 'scenarioPrice', 'scenarioDeposit', 'scenarioTermYears', 'scenarioInterestRate'],
+      compareMortgageScenarios: [
+        'price',
+        'deposit',
+        'interestRate',
+        'termYears',
+        'scenarioPrice',
+        'scenarioDeposit',
+        'scenarioTermYears',
+        'scenarioInterestRate',
+      ],
     }
     const expectedFields = toolFields[toolName]
     if (!expectedFields) {
-      return res.status(502).json({ error: 'The assistant selected an unsupported mortgage action. Please try again.' })
+      return res.status(502).json({
+        error: 'The assistant selected an unsupported mortgage action. Please try again.',
+      })
     }
 
     const args = parseToolArguments(toolCall.function.arguments, expectedFields)
@@ -297,22 +374,31 @@ export default async function handler(
     if (toolName === 'extractMortgageInputs') {
       const fields = ['price', 'deposit', 'interestRate', 'termYears'] as const
       for (const field of fields) {
-        if (args[field] !== null && (typeof args[field] !== 'number' || !Number.isFinite(args[field]))) {
+        if (
+          args[field] !== null &&
+          (typeof args[field] !== 'number' || !Number.isFinite(args[field]))
+        ) {
           throw new MortgageValidationError('Provide valid numerical mortgage inputs.')
         }
       }
 
       if (!['calculate', 'question'].includes(args.intent as string)) {
-        throw new MortgageValidationError('The mortgage request could not be understood. Please try again.')
+        throw new MortgageValidationError(
+          'The mortgage request could not be understood. Please try again.'
+        )
       }
 
       if (args.answer !== null && typeof args.answer !== 'string') {
-        throw new MortgageValidationError('The mortgage request could not be understood. Please try again.')
+        throw new MortgageValidationError(
+          'The mortgage request could not be understood. Please try again.'
+        )
       }
 
       if (args.intent === 'question') {
         if (typeof args.answer !== 'string' || !args.answer.trim()) {
-          return res.status(502).json({ error: 'The assistant could not answer your question. Please try again.' })
+          return res.status(502).json({
+            error: 'The assistant could not answer your question. Please try again.',
+          })
         }
 
         // NEW: Augment answer with RAG context
@@ -348,8 +434,8 @@ export default async function handler(
           } catch (ragError) {
             console.error('RAG answer generation failed:', ragError)
             // Fallback: return original answer without citations
-            return res.status(200).json({ 
-              state: 'collecting', 
+            return res.status(200).json({
+              state: 'collecting',
               message: args.answer,
               ctaPrompt: {
                 question: 'What would you like to do next?',
@@ -401,17 +487,24 @@ export default async function handler(
       }
 
       if (args.price === args.deposit) {
-        const mortgageResults = calculateMortgageDetails(args.price as number, args.deposit as number)
+        const mortgageResults = calculateMortgageDetails(
+          args.price as number,
+          args.deposit as number
+        )
         return res.status(200).json({
           state: 'complete',
-          message: 'Your deposit covers the property price. This is a cash purchase with no mortgage borrowing. Taxes, fees and other purchase costs are not included.',
+          message:
+            'Your deposit covers the property price. This is a cash purchase with no mortgage borrowing. Taxes, fees and other purchase costs are not included.',
           mortgageResults,
         })
       }
 
       const inputs = readMortgageInputs(args)
       const mortgageResults = calculateMortgageDetails(
-        inputs.price, inputs.deposit, inputs.interestRate, inputs.termYears
+        inputs.price,
+        inputs.deposit,
+        inputs.interestRate,
+        inputs.termYears
       )
       return res.status(200).json({
         state: 'complete',
@@ -424,7 +517,7 @@ export default async function handler(
             type: 'scenario_comparison',
             options: [
               { label: 'Yes, compare', value: 'compare_scenarios' },
-              { label: "No, thanks", value: 'decline' },
+              { label: 'No, thanks', value: 'decline' },
             ],
           },
         }),
@@ -434,13 +527,17 @@ export default async function handler(
     if (toolName === 'calculateMortgage') {
       const inputs = readMortgageInputs(args)
       const mortgageResults = calculateMortgageDetails(
-        inputs.price, inputs.deposit, inputs.interestRate, inputs.termYears
+        inputs.price,
+        inputs.deposit,
+        inputs.interestRate,
+        inputs.termYears
       )
       return res.status(200).json({
         state: 'complete',
-        message: mortgageResults.fundingType === 'cash'
-          ? 'Your deposit covers the property price. This is a cash purchase with no mortgage borrowing. Taxes, fees and other purchase costs are not included.'
-          : "I've calculated your mortgage details.",
+        message:
+          mortgageResults.fundingType === 'cash'
+            ? 'Your deposit covers the property price. This is a cash purchase with no mortgage borrowing. Taxes, fees and other purchase costs are not included.'
+            : "I've calculated your mortgage details.",
         mortgageResults,
         originalInputs: inputs,
         ...(mortgageResults.fundingType === 'mortgage' && {
@@ -449,7 +546,7 @@ export default async function handler(
             type: 'scenario_comparison',
             options: [
               { label: 'Yes, compare', value: 'compare_scenarios' },
-              { label: "No, thanks", value: 'decline' },
+              { label: 'No, thanks', value: 'decline' },
             ],
           },
         }),
@@ -479,7 +576,10 @@ export default async function handler(
       scenarioInputs.price = args.scenarioPrice
     }
     if (args.scenarioInterestRate !== null) {
-      if (typeof args.scenarioInterestRate !== 'number' || !Number.isFinite(args.scenarioInterestRate)) {
+      if (
+        typeof args.scenarioInterestRate !== 'number' ||
+        !Number.isFinite(args.scenarioInterestRate)
+      ) {
         throw new MortgageValidationError('Provide a valid scenario interest rate.')
       }
       scenarioInputs.interestRate = args.scenarioInterestRate
@@ -496,15 +596,19 @@ export default async function handler(
 
     const scenarioType = changedFields.length > 1 ? 'multiple' : changedFields[0]
     const scenarioLabelParts = [
-      ...(changedFields.includes('deposit') ? [`${compactPounds(scenarioInputs.deposit)} deposit`] : []),
+      ...(changedFields.includes('deposit')
+        ? [`${compactPounds(scenarioInputs.deposit)} deposit`]
+        : []),
       ...(changedFields.includes('term') ? [`${scenarioInputs.termYears}y term`] : []),
-      ...(changedFields.includes('price') ? [`${compactPounds(scenarioInputs.price)} property`] : []),
+      ...(changedFields.includes('price')
+        ? [`${compactPounds(scenarioInputs.price)} property`]
+        : []),
       ...(changedFields.includes('rate') ? [`a rate of ${scenarioInputs.interestRate}%`] : []),
     ]
     const scenarioLabel = scenarioLabelParts.join(' · ')
-    
+
     const comparison = compareMortgageScenarios(inputs, scenarioInputs, scenarioType, scenarioLabel)
-    
+
     // Build detailed comparison message
     const delta = {
       monthlyPayment: comparison.delta.monthlyPayment,
@@ -512,17 +616,20 @@ export default async function handler(
       totalCost: comparison.delta.totalCost,
     }
     const pounds = new Intl.NumberFormat('en-GB', {
-      style: 'currency', currency: 'GBP', maximumFractionDigits: 0,
+      style: 'currency',
+      currency: 'GBP',
+      maximumFractionDigits: 0,
     })
-    
+
     const monthlyDifference = Math.abs(delta.monthlyPayment)
     const monthlyDirection = delta.monthlyPayment < 0 ? 'reduce' : 'increase'
-    const interestExplanation = scenarioInputs.interestRate === 0
-      ? 'At 0% interest, there is no mortgage interest to consider.'
-      : `Over the ${scenarioInputs.termYears}-year term, you would pay approximately ${pounds.format(Math.abs(delta.totalInterest))} ${delta.totalInterest < 0 ? 'less' : 'more'} in interest.`
-    
+    const interestExplanation =
+      scenarioInputs.interestRate === 0
+        ? 'At 0% interest, there is no mortgage interest to consider.'
+        : `Over the ${scenarioInputs.termYears}-year term, you would pay approximately ${pounds.format(Math.abs(delta.totalInterest))} ${delta.totalInterest < 0 ? 'less' : 'more'} in interest.`
+
     const detailedMessage = `With ${scenarioLabel}: your monthly payment would ${monthlyDirection} by ${pounds.format(monthlyDifference)}. ${interestExplanation}`
-    
+
     return res.status(200).json({
       state: 'complete',
       message: detailedMessage,
@@ -542,13 +649,9 @@ export default async function handler(
       status: typeof errorWithCode?.status === 'number' ? errorWithCode.status : undefined,
     })
 
-    if (
-      errorWithCode.code === 'model_not_found' ||
-      errorWithCode.status === 404
-    ) {
+    if (errorWithCode.code === 'model_not_found' || errorWithCode.status === 404) {
       return res.status(400).json({
-        error:
-          `OpenAI model "${OPENAI_MODEL}" is not available for this account. Set OPENAI_MODEL to a valid model such as "gpt-4o-mini".`,
+        error: `OpenAI model "${OPENAI_MODEL}" is not available for this account. Set OPENAI_MODEL to a valid model such as "gpt-4o-mini".`,
       })
     }
 

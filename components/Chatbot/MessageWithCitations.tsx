@@ -41,9 +41,7 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
   citations.forEach((citation, index) => {
     const originalId = String(index + 1)
     // Find which unique citation this maps to
-    const uniqueIndex = uniqueCitations.findIndex(
-      (u) => u.url === citation.url && u.url
-    )
+    const uniqueIndex = uniqueCitations.findIndex((u) => u.url === citation.url && u.url)
     if (uniqueIndex !== -1) {
       citationMap.set(originalId, String(uniqueIndex + 1))
     }
@@ -85,7 +83,9 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
           key={`cite-link-${messageId}-${citationNum}`}
           onClick={(e) => {
             e.preventDefault()
-            document.getElementById(`cite-${messageId}-${citationNum}`)?.scrollIntoView({ behavior: 'smooth' })
+            document
+              .getElementById(`cite-${messageId}-${citationNum}`)
+              ?.scrollIntoView({ behavior: 'smooth' })
           }}
           className="inline-block font-semibold text-teal-dark underline underline-offset-2 hover:text-teal-dark transition-colors bg-none border-none cursor-pointer p-0"
           aria-label={`Citation ${citationNum}: ${citation?.title || 'Source'}`}
@@ -121,8 +121,7 @@ export const MessageWithCitations: React.FC<MessageWithCitationsProps> = ({
                 id={`cite-${messageId}-${index + 1}`}
                 className="text-sm text-gray-700"
               >
-                <span className="font-semibold text-teal-dark">[{index + 1}]</span>
-                {' '}
+                <span className="font-semibold text-teal-dark">[{index + 1}]</span>{' '}
                 {citation.url ? (
                   <a
                     href={citation.url}

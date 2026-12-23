@@ -1,7 +1,7 @@
 /**
  * API route for RAG-augmented answer generation
  * POST /api/rag/augment
- * 
+ *
  * This route:
  * 1. Takes a user query
  * 2. Retrieves relevant documents via semantic search
@@ -39,10 +39,7 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 })
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<AugmentResponse>
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse<AugmentResponse>) {
   if (req.method !== 'POST') {
     return res.status(405).json({
       success: false,
@@ -97,8 +94,7 @@ export default async function handler(
         }
       })
     } else {
-      context =
-        'No relevant mortgage guidance documents found. Answer based on general knowledge.'
+      context = 'No relevant mortgage guidance documents found. Answer based on general knowledge.'
     }
 
     // Generate answer with citations using LLM
@@ -140,9 +136,7 @@ Please provide a helpful answer to this mortgage question. Use numeric citations
     // Filter citations to only those actually referenced in the answer
     // Extract citation numbers from answer (e.g., [1], [2], etc.)
     const citationMatches = answer.match(/\[(\d+)\]/g) || []
-    const referencedIndices = new Set(
-      citationMatches.map((m) => parseInt(m.replace(/\D/g, '')))
-    )
+    const referencedIndices = new Set(citationMatches.map((m) => parseInt(m.replace(/\D/g, ''))))
 
     const filteredCitations = citations.filter((_, index) => {
       return referencedIndices.has(index + 1)

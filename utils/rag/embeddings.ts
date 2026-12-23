@@ -35,11 +35,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
  * Split text into chunks for embedding
  * Uses semantic chunking with overlap
  */
-export function chunkText(
-  text: string,
-  chunkSize: number = 500,
-  overlap: number = 50
-): string[] {
+export function chunkText(text: string, chunkSize: number = 500, overlap: number = 50): string[] {
   const words = text.split(/\s+/)
   const chunks: string[] = []
 

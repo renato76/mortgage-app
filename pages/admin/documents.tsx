@@ -93,9 +93,7 @@ export default function AdminDocumentsPage() {
           <div className="bg-white rounded-lg shadow-lg p-8">
             <h1 className="text-2xl font-bold text-navy mb-6">Admin Dashboard</h1>
             <form onSubmit={handleTokenSubmit}>
-              <label className="block text-sm font-medium text-navy mb-2">
-                Admin Token
-              </label>
+              <label className="block text-sm font-medium text-navy mb-2">Admin Token</label>
               <input
                 type="password"
                 value={token}

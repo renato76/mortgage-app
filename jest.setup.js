@@ -56,10 +56,7 @@ beforeAll(() => {
   })
 
   console.warn = jest.fn((...args) => {
-    if (
-      typeof args[0] === 'string' &&
-      args[0].includes('Warning:')
-    ) {
+    if (typeof args[0] === 'string' && args[0].includes('Warning:')) {
       return
     }
     originalWarn.call(console, ...args)

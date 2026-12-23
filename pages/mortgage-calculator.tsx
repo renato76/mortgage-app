@@ -1,8 +1,5 @@
 import MortgageResults from '@/components/MortgageResults/MortgageResults'
-import {
-  calculateMortgageDetails,
-  MortgageValidationError,
-} from '@/utils/calculateMortgageDetails'
+import { calculateMortgageDetails, MortgageValidationError } from '@/utils/calculateMortgageDetails'
 import { GetServerSideProps } from 'next'
 
 interface MortgageProps {
@@ -40,15 +37,14 @@ const MortgageCalculator = ({
         <div className="flex flex-col md:flex-row w-full  bg-[#f1f1f1] pt-12 rounded-[20px]">
           <div className="w-full md:w-1/2 md:mr-6 pb-48 px-4">
             {error && (
-              <p role="alert" className="mb-4 p-3 border border-red-300 bg-red-50 text-red-800 rounded">
+              <p
+                role="alert"
+                className="mb-4 p-3 border border-red-300 bg-red-50 text-red-800 rounded"
+              >
                 {error}
               </p>
             )}
-            <form
-              action="/mortgage-calculator"
-              method="get"
-              className="space-y-4"
-            >
+            <form action="/mortgage-calculator" method="get" className="space-y-4">
               <div className="py-2">
                 <label
                   htmlFor="price"
@@ -56,9 +52,7 @@ const MortgageCalculator = ({
                 >
                   Property Price
                 </label>
-                <p className="ml-1 mb-2 text-gray-700">
-                  Enter the purchase price of the property.
-                </p>
+                <p className="ml-1 mb-2 text-gray-700">Enter the purchase price of the property.</p>
                 <div className="flex items-stretch">
                   <span className="bg-gray-200 px-3 py-3  text-gray-600 text-lg flex items-center rounded-l-[10px]">
                     £

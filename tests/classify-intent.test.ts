@@ -30,21 +30,44 @@ async function request(body: unknown, method = 'POST') {
   const json = jest.fn<(body: Record<string, unknown>) => void>()
   const status = jest.fn().mockReturnThis()
   await handler({ method, body } as NextApiRequest, { status, json } as unknown as NextApiResponse)
-  return { status: status.mock.calls[0]?.[0], body: json.mock.calls[0]?.[0] }
+  return {
+    status: status.mock.calls[0]?.[0],
+    body: json.mock.calls[0]?.[0],
+  }
 }
 
 test.each(['mortgage_calc', 'affordability_check', 'general_question', 'unclear'])(
   'returns the validated %s intent',
   async (intent) => {
     createCompletion.mockResolvedValue({
-      choices: [{ message: { tool_calls: [{
-        type: 'function', function: { name: 'classifyIntent', arguments: JSON.stringify({ intent }) },
-      }] } }],
+      choices: [
+        {
+          message: {
+            tool_calls: [
+              {
+                type: 'function',
+                function: {
+                  name: 'classifyIntent',
+                  arguments: JSON.stringify({ intent }),
+                },
+              },
+            ],
+          },
+        },
+      ],
     })
-    expect(await request({ message: 'Help with my mortgage' })).toEqual({ status: 200, body: { intent } })
-    expect(createCompletion).toHaveBeenCalledWith(expect.objectContaining({
-      tool_choice: { type: 'function', function: { name: 'classifyIntent' } },
-    }))
+    expect(await request({ message: 'Help with my mortgage' })).toEqual({
+      status: 200,
+      body: { intent },
+    })
+    expect(createCompletion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tool_choice: {
+          type: 'function',
+          function: { name: 'classifyIntent' },
+        },
+      })
+    )
   }
 )
 
@@ -59,13 +82,27 @@ test.each(['not json', '{"intent":"other"}', '{"intent":"mortgage_calc","extra":
   'rejects malformed or unsupported model output',
   async (argumentsValue) => {
     createCompletion.mockResolvedValue({
-      choices: [{ message: { tool_calls: [{
-        type: 'function', function: { name: 'classifyIntent', arguments: argumentsValue },
-      }] } }],
+      choices: [
+        {
+          message: {
+            tool_calls: [
+              {
+                type: 'function',
+                function: {
+                  name: 'classifyIntent',
+                  arguments: argumentsValue,
+                },
+              },
+            ],
+          },
+        },
+      ],
     })
     expect(await request({ message: 'Calculate a mortgage' })).toEqual({
       status: 502,
-      body: { error: expect.stringContaining('try again or choose an option') },
+      body: {
+        error: expect.stringContaining('try again or choose an option'),
+      },
     })
   }
 )

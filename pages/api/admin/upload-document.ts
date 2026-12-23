@@ -11,10 +11,7 @@ interface UploadResponse {
   error?: string
 }
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<UploadResponse>
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse<UploadResponse>) {
   // Only allow POST
   if (req.method !== 'POST') {
     return res.status(405).json({
@@ -71,10 +68,11 @@ export default async function handler(
       try {
         const response = await fetch(url, {
           headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
             'Accept-Language': 'en-US,en;q=0.5',
-            'Referer': 'https://www.moneyhelper.org.uk/',
+            Referer: 'https://www.moneyhelper.org.uk/',
           },
         })
         if (!response.ok) {
@@ -82,7 +80,7 @@ export default async function handler(
         }
         const html = await response.text()
         documentContent = extractTextFromHtml(html)
-        
+
         // Auto-extract title from URL if not provided
         if (!title) {
           documentTitle = url.split('/').pop()?.replace(/-/g, ' ') || 'Untitled Document'

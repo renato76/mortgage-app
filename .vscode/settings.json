@@ -1,3 +1,8 @@
 {
-  "jest.jestCommandLine": "\"$HOME/.nvm/versions/node/v22.23.3/bin/node\" ./node_modules/jest/bin/jest.js"
+  "jest.jestCommandLine": "\"$HOME/.nvm/versions/node/v22.23.3/bin/node\" ./node_modules/jest/bin/jest.js",
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.formatOnPaste": true
 }

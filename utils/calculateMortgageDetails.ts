@@ -23,12 +23,7 @@ export const calculateMortgageDetails = (
     throw new MortgageValidationError('Enter a valid property price greater than zero.')
   }
 
-  if (
-    typeof deposit !== 'number' ||
-    !Number.isFinite(deposit) ||
-    deposit < 0 ||
-    deposit > price
-  ) {
+  if (typeof deposit !== 'number' || !Number.isFinite(deposit) || deposit < 0 || deposit > price) {
     throw new MortgageValidationError('Enter a deposit between zero and the property price.')
   }
 
@@ -79,8 +74,7 @@ export const calculateMortgageDetails = (
   const monthlyPayment =
     monthlyRate === 0
       ? loanAmount / numberOfMonths
-      : (loanAmount * monthlyRate) /
-        -Math.expm1(-numberOfMonths * Math.log1p(monthlyRate))
+      : (loanAmount * monthlyRate) / -Math.expm1(-numberOfMonths * Math.log1p(monthlyRate))
 
   const totalCost = monthlyRate === 0 ? loanAmount : monthlyPayment * numberOfMonths
   const capitalPaid = loanAmount
