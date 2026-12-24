@@ -58,7 +58,11 @@ test('starts at the welcome message and scrolls the chat only after interaction'
 })
 
 test.each([
-  ['calculate mortgage', 'mortgage_calc', "Let's start with the property price"],
+  [
+    'calculate mortgage',
+    'mortgage_calc',
+    "First, what's the purchase price of the property you're looking at?",
+  ],
   ['can I afford a home?', 'affordability_check', 'Yes, check affordability'],
   ['what is a fixed rate?', 'general_question', "I'm here to help! Ask me any mortgage questions"],
   ['hello', 'unclear', 'Please choose an option below'],
@@ -80,9 +84,7 @@ test.each([
       setter.call(input, message)
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    const send = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Send'
-    )!
+    const send = container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!
     await act(async () => send.click())
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -124,9 +126,7 @@ test('keeps the typed request and options when intent classification fails', asy
       setter.call(input, 'calculate mortgage')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    const send = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Send'
-    )!
+    const send = container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!
     await act(async () => send.click())
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('Please try again')
     expect(input.value).toBe('calculate mortgage')
@@ -136,6 +136,61 @@ test('keeps the typed request and options when intent classification fails', asy
     act(() => root.unmount())
     container.remove()
     fetchMock.mockRestore()
+  }
+})
+
+test('shows the appropriate units as the input advances', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(createElement(MortgageAssistant)))
+    const calculate = Array.from(container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Calculate mortgage repayments')
+    )!
+    await act(async () => calculate.click())
+
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!
+    const send = container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!
+    expect(input.previousElementSibling?.textContent).toBe('£')
+    expect(input.parentElement?.nextElementSibling).toBe(send)
+    expect(send.textContent).toBe('Send')
+    expect(send.disabled).toBe(true)
+
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(input, '300000')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => send.click())
+    expect(input.placeholder).toContain('deposit')
+    expect(input.previousElementSibling?.textContent).toBe('£')
+    expect(input.value).toBe('')
+
+    await act(async () => {
+      setter.call(input, '60000')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => send.click())
+    expect(input.placeholder).toContain('term')
+    expect(input.previousElementSibling).toBeNull()
+    expect(input.nextElementSibling?.textContent).toBe('Years')
+    expect(input.value).toBe('')
+
+    await act(async () => {
+      setter.call(input, '25')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => send.click())
+    expect(input.placeholder).toContain('rate')
+    expect(input.previousElementSibling).toBeNull()
+    expect(input.nextElementSibling?.textContent).toBe('%')
+    expect(input.value).toBe('')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
   }
 })
 
@@ -157,8 +212,8 @@ test.each([
     )!
     await act(async () => calculate.click())
     const input = container.querySelector<HTMLInputElement>('input[aria-label="Message"]')!
-    const sendButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Send'
+    const sendButton = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Send message"]'
     )!
     expect(sendButton.nextElementSibling?.textContent).toBe('Start again')
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
@@ -167,9 +222,7 @@ test.each([
         setter.call(input, value)
         input.dispatchEvent(new Event('input', { bubbles: true }))
       })
-      const send = Array.from(container.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Send'
-      )!
+      const send = container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!
       await act(async () => send.click())
     }
     expect(
@@ -224,8 +277,8 @@ test('initial calculation links to affordability with its mortgage details', asy
   try {
     await act(async () => root.render(createElement(MortgageAssistant)))
     expect(container.querySelector('a[href^="/mortgage-affordability"]')).toBeNull()
-    const sendButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Send'
+    const sendButton = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Send message"]'
     )!
     expect(sendButton.disabled).toBe(true)
     const calculate = Array.from(container.querySelectorAll('button')).find((button) =>
@@ -241,9 +294,7 @@ test('initial calculation links to affordability with its mortgage details', asy
         input.dispatchEvent(new Event('input', { bubbles: true }))
       })
       expect(sendButton.disabled).toBe(false)
-      const send = Array.from(container.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Send'
-      )!
+      const send = container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!
       await act(async () => send.click())
       expect(sendButton.disabled).toBe(true)
     }
@@ -301,9 +352,7 @@ test('starting again ignores an outstanding calculation response', async () => {
         setter.call(input, value)
         input.dispatchEvent(new Event('input', { bubbles: true }))
       })
-      const send = Array.from(container.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Send'
-      )!
+      const send = container.querySelector<HTMLButtonElement>('button[aria-label="Send message"]')!
       await act(async () => send.click())
     }
 

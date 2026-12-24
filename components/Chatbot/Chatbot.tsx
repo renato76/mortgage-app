@@ -864,7 +864,7 @@ I can help you with:
           {
             role: 'assistant',
             content:
-              "Great! I'll help you calculate your mortgage. Let's start with the property price. How much are you looking to spend?",
+              "Great! I'll help you calculate your mortgage. First, what's the purchase price of the property you're looking at?",
           },
         ])
         return
@@ -914,7 +914,7 @@ I can help you with:
           {
             role: 'assistant',
             content:
-              "Great! I'll help you calculate your mortgage. Let's start with the property price. How much are you looking to spend?",
+              "Great! I'll help you calculate your mortgage. First, what's the purchase price of the property you're looking at?",
           },
         ])
         return
@@ -1224,34 +1224,48 @@ I can help you with:
       )}
 
       <div className={styles.inputContainer}>
-        <input
-          ref={messageInputRef}
-          aria-label="Message"
-          disabled={loading}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={
-            inputStage === 'price'
-              ? 'Enter price e.g. 300K...'
-              : inputStage === 'deposit'
-                ? 'Enter deposit e.g. 50K...'
-                : inputStage === 'term'
-                  ? 'Enter term (e.g. 25)...'
-                  : inputStage === 'rate'
-                    ? 'Enter rate (e.g. 4.5%)...'
-                    : inputStage === 'comparison_prompt' || inputStage === 'comparison_results'
-                      ? 'Compare with a different scenario...'
-                      : 'Ask about mortgages...'
-          }
-          className={styles.messageInput}
-          onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-        />
+        <div className={styles.messageComposer}>
+          {(inputStage === 'price' || inputStage === 'deposit') && (
+            <span className={styles.inputPrefix} aria-hidden="true">
+              £
+            </span>
+          )}
+          <input
+            ref={messageInputRef}
+            aria-label="Message"
+            disabled={loading}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={
+              inputStage === 'price'
+                ? 'Enter price e.g. 300K...'
+                : inputStage === 'deposit'
+                  ? 'Enter deposit e.g. 50K...'
+                  : inputStage === 'term'
+                    ? 'Enter term (e.g. 25)...'
+                    : inputStage === 'rate'
+                      ? 'Enter rate (e.g. 4.5%)...'
+                      : inputStage === 'comparison_prompt' || inputStage === 'comparison_results'
+                        ? 'Compare with a different scenario...'
+                        : 'Ask about mortgages...'
+            }
+            className={styles.messageInput}
+            onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+          />
+          {(inputStage === 'term' || inputStage === 'rate') && (
+            <span className={`${styles.inputSuffix} ${styles.inputPrefix}`} aria-hidden="true">
+              {inputStage === 'term' ? 'Years' : '%'}
+            </span>
+          )}
+        </div>
 
         <button
+          type="button"
           ref={sendButtonRef}
           onClick={() => sendMessage()}
           disabled={loading || !input.trim()}
           className={`${styles.actionButton} mt-2 !border-[#00c99a] !bg-[#00c99a] !text-center !font-bold !text-navy enabled:hover:!border-[#00b98d] enabled:hover:!bg-[#00b98d] disabled:!opacity-100 max-[760px]:mt-3`}
+          aria-label="Send message"
         >
           {loading ? 'Sending...' : 'Send'}
         </button>
